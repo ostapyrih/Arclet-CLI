@@ -1,0 +1,82 @@
+"""Arclet developer commands. Only run/sim/online/USB need the optional Studio Core."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+
+
+def manage(argv):
+    import arclet_sdk as sdk
+    parser = argparse.ArgumentParser(prog="arclet sdk")
+    actions = parser.add_subparsers(dest="action", required=True)
+    install = actions.add_parser("install", help="Install an exact release from a checkout or Git commit")
+    install.add_argument("version", nargs="?", help="defaults to game.json's sdk field")
+    source = install.add_mutually_exclusive_group(required=True)
+    source.add_argument("--from", type=Path, dest="source", metavar="SDK_DIR")
+    source.add_argument("--commit", help="full SDK commit ID from ostapyrih/Arclet-SDK (Git SSH)")
+    install.add_argument("--sha256", help="expected normalized SDK payload SHA-256")
+    actions.add_parser("list")
+    args = parser.parse_args(argv)
+    if args.action == "list":
+        for info in sorted((sdk.home() / "sdks").glob("*/sdk.json")):
+            print(info.parent.name, info.parent)
+        return
+    pin = args.version or sdk.metadata(".").get("sdk")
+    path = sdk.install(pin, source=args.source, commit=args.commit, sha256=args.sha256)
+    print(path, (path / "SHA256").read_text().strip())
+
+
+def dispatch():
+    commands = {"login": "developer_cli", "logout": "developer_cli",
+                "services": "service_sync", "upload": "developer_upload"}
+    studio = {"sim", "run", "online", "usb"}
+    parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("command", choices=["sdk", "new", "build", *sorted(studio), *commands])
+    parser.add_argument("args", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    cmd, extra = args.command, args.args
+    if cmd == "sdk":
+        return manage(extra)
+    if cmd in ("new", "build"):
+        import arclet_sdk as sdk
+    if cmd == "new":
+        p = argparse.ArgumentParser(prog="arclet new")
+        p.add_argument("directory")
+        p.add_argument("title", nargs="?")
+        p.add_argument("--sdk", default=sdk.DEFAULT_VERSION)
+        starter = p.add_mutually_exclusive_group()
+        for name in ("sessions", "world"):
+            starter.add_argument("--" + name, action="store_const", const=name, dest="starter")
+        opts = p.parse_args(extra)
+        print(sdk.Project.create(opts.directory, opts.title, pin=opts.sdk,
+                                 starter=opts.starter or "template").path)
+    elif cmd == "build":
+        p = argparse.ArgumentParser(prog="arclet build")
+        p.add_argument("directory", nargs="?", default=".")
+        p.add_argument("--out", type=Path, help="directory for .arc packages")
+        opts = p.parse_args(extra)
+        print(sdk.Project.open(opts.directory).build(output=opts.out, report=True))
+    elif cmd in studio:
+        try:
+            from arclet_studio import command
+        except ModuleNotFoundError as e:
+            if e.name != "arclet_studio":
+                raise
+            raise ValueError("Install arclet-studio-core for this command. No GUI is required.") from e
+        return command(cmd, extra)
+    else:
+        if cmd in ("login", "logout"):
+            extra.insert(0, cmd)
+        return subprocess.call([sys.executable, "-m", "arclet_cli." + commands[cmd], *extra])
+
+
+def main():
+    try:
+        return dispatch()
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        print(f"arclet: {e}", file=sys.stderr)
+        return 1
