@@ -17,7 +17,11 @@ def main():
         def run(*args):
             subprocess.run(args, cwd=root, env=env, check=True)
 
-        run("arclet", "sdk", "install", "0.1.0", "--from", checkout)
+        if checkout.suffix == ".zip":
+            checksum = Path(str(checkout) + ".sha256").read_text().split()[0]
+            run("arclet", "sdk", "install", "0.1.0", "--archive", checkout, "--archive-sha256", checksum)
+        else:
+            run("arclet", "sdk", "install", "0.1.0", "--from", checkout)
         run("arclet", "new", "jumper")
         manifest = root / "jumper/game.json"
         original = manifest.read_bytes()

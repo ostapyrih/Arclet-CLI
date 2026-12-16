@@ -15,6 +15,8 @@ def manage(argv):
     source = install.add_mutually_exclusive_group(required=True)
     source.add_argument("--from", type=Path, dest="source", metavar="SDK_DIR")
     source.add_argument("--commit", help="full SDK commit ID from ostapyrih/Arclet-SDK (Git SSH)")
+    source.add_argument("--archive", type=Path, metavar="SDK_ZIP")
+    install.add_argument("--archive-sha256", help="trusted SHA-256 of the SDK ZIP file")
     install.add_argument("--sha256", help="expected normalized SDK payload SHA-256")
     actions.add_parser("list")
     args = parser.parse_args(argv)
@@ -23,7 +25,8 @@ def manage(argv):
             print(info.parent.name, info.parent)
         return
     pin = args.version or sdk.metadata(".").get("sdk")
-    path = sdk.install(pin, source=args.source, commit=args.commit, sha256=args.sha256)
+    path = sdk.install(pin, source=args.source, commit=args.commit, archive=args.archive,
+                       archive_sha256=args.archive_sha256, sha256=args.sha256)
     print(path, (path / "SHA256").read_text().strip())
 
 
@@ -32,7 +35,7 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.1")
     parser.add_argument("command", choices=["sdk", "new", "build", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()

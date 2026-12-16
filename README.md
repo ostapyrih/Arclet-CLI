@@ -70,3 +70,31 @@ python Arclet-CLI/tests/integration.py ./Arclet-SDK
 The test uses a temporary SDK cache and key, requires the native compiler and
 host C++/zlib, verifies identical CLI/Core packages, and simulates both displays.
 Each repository's CI runs its own tests without credentials for sibling repos.
+
+## Install offline without cloning
+
+Download the private Actions artifacts `arclet-sdk-install` and
+`arclet-cli-install` from their respective repos and put the wheel files,
+SDK archive and checksum in one directory. Authorized maintainers may
+transfer the same files to an offline computer. For optional Core, include
+the wheel from `arclet-studio-install`.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --no-index --find-links ./wheelhouse arclet-cli==0.1.1
+SDK_ARCHIVE=./wheelhouse/arclet-sdk-0.1.0.zip
+arclet sdk install 0.1.0 --archive "$SDK_ARCHIVE" \
+  --archive-sha256 "$(awk '{ print $1 }' "$SDK_ARCHIVE.sha256")"
+arclet new jumper
+arclet build jumper
+```
+
+Get the archive checksum from a trusted artifact before opening or installing
+the archive. Build still requires the separate Xtensa toolchain. This flow
+does not need Git, Studio or the OS checkout. For Core, install
+`arclet-studio-core==0.1.1` from the same directory; pyserial is only needed
+for USB and must be supplied separately in a USB wheelhouse.
+
+The integration test accepts the SDK ZIP path instead of a checkout. It uses
+the adjacent `.sha256` file and exercises both build entry points.
