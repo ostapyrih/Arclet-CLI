@@ -1,9 +1,12 @@
 """Arclet developer commands. Only run/sim/online/USB need the optional Studio Core."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
 
+
+NEW_PROJECT_SDK = "0.1.2"
 
 
 def manage(argv):
@@ -11,7 +14,8 @@ def manage(argv):
     parser = argparse.ArgumentParser(prog="arclet sdk")
     actions = parser.add_subparsers(dest="action", required=True)
     install = actions.add_parser("install", help="Install an exact published SDK version, or use an explicit offline source")
-    install.add_argument("version", nargs="?", help="defaults to game.json's sdk field")
+    install.add_argument("version", nargs="?",
+                         help=f"defaults to game.json's exact SDK, or {NEW_PROJECT_SDK} outside a project")
     source = install.add_mutually_exclusive_group()
     source.add_argument("--from", type=Path, dest="source", metavar="SDK_DIR")
     source.add_argument("--commit", help="full SDK commit ID from ostapyrih/Arclet-SDK (Git SSH)")
@@ -24,7 +28,14 @@ def manage(argv):
         for info in sorted((sdk.home() / "sdks").glob("*/sdk.json")):
             print(info.parent.name, info.parent)
         return
-    pin = args.version or sdk.metadata(".").get("sdk")
+    pin = args.version
+    if pin is None:
+        if Path("game.json").exists():
+            pin = sdk.metadata(".").get("sdk")
+            if not pin:
+                parser.error('this game.json has no SDK pin; set "sdk" or supply an exact SDK version')
+        else:
+            pin = NEW_PROJECT_SDK
     if args.source or args.commit or args.archive:
         path = sdk.install(pin, source=args.source, commit=args.commit, archive=args.archive,
                            archive_sha256=args.archive_sha256, sha256=args.sha256)
@@ -40,8 +51,8 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.1")
-    parser.add_argument("command", choices=["sdk", "new", "build", *sorted(studio), *commands])
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.2")
+    parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     cmd, extra = args.command, args.args
@@ -53,7 +64,8 @@ def dispatch():
         p = argparse.ArgumentParser(prog="arclet new")
         p.add_argument("directory")
         p.add_argument("title", nargs="?")
-        p.add_argument("--sdk", default=sdk.DEFAULT_VERSION)
+        p.add_argument("--sdk", default=NEW_PROJECT_SDK,
+                       help=f"exact SDK for this new project (default: {NEW_PROJECT_SDK})")
         starter = p.add_mutually_exclusive_group()
         for name in ("sessions", "world"):
             starter.add_argument("--" + name, action="store_const", const=name, dest="starter")
@@ -65,7 +77,19 @@ def dispatch():
         p.add_argument("directory", nargs="?", default=".")
         p.add_argument("--out", type=Path, help="directory for .arc packages")
         opts = p.parse_args(extra)
-        print(sdk.Project.open(opts.directory).build(output=opts.out, report=True))
+        from arclet_compat import inspect, summary
+        package = sdk.Project.open(opts.directory).build(output=opts.out, report=True)
+        print(summary(inspect(package)))
+        print(package)
+    elif cmd == "inspect":
+        from arclet_compat import inspect, summary
+        p = argparse.ArgumentParser(prog="arclet inspect", description="Read compatibility from the .arc build itself")
+        p.add_argument("package", type=Path)
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--require", action="store_true", help="require uploadable compatibility and signing envelope")
+        opts = p.parse_args(extra)
+        info = inspect(opts.package, required=opts.require)
+        print(json.dumps(info, ensure_ascii=False, indent=2) if opts.json else summary(info))
     elif cmd in studio:
         try:
             from arclet_studio import command

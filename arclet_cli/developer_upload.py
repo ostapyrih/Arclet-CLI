@@ -6,11 +6,11 @@ import json
 from http.cookies import SimpleCookie
 from pathlib import Path
 import re
-import subprocess
 import sys
 import urllib.error
 
 from arclet_sdk import Project as Game
+from arclet_compat import parse, summary
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin, post
 
 
@@ -25,22 +25,15 @@ def main():
     parser.add_argument("--network", default=DEFAULT_NETWORK, help="Arclet Network base URL")
     args = parser.parse_args()
     base = origin(args.network)
-    token = None if args.nick else CredentialStore(base).read()
-    if not args.nick and not token:
-        raise ValueError("run arclet login before uploading a build")
     source = args.source.resolve()
     if source.is_dir():
         if not (source / "game.json").is_file():
             parser.error("expected a directory containing game.json")
-        game = Game.open(source).id
-        if not isinstance(game, str) or not ID.fullmatch(game):
-            parser.error("invalid Game ID in game.json")
         source = Game.open(source).build()
     if source.suffix != ".arc" or not source.is_file():
         parser.error("expected a .arc file")
     blob = source.read_bytes()
-    if len(blob) < 100 or blob[:4] != b"ACL0":
-        parser.error("invalid .arc file")
+    info = parse(blob, required=True).compatibility
     offset = int.from_bytes(blob[8:12], "little")
     try:
         game = blob[offset + 48:offset + 76].rstrip(b"\0").decode("ascii")
@@ -49,6 +42,9 @@ def main():
     if not ID.fullmatch(game):
         parser.error("invalid Game ID in .arc")
 
+    token = None if args.nick else CredentialStore(base).read()
+    if not args.nick and not token:
+        raise ValueError("run arclet login before uploading a build")
     session = None
     try:
         if args.nick:
@@ -74,6 +70,7 @@ def main():
                 post(base, "/api/v1/id/logout", b"{}", Cookie=f"{COOKIE}={session}").close()
             except urllib.error.URLError:
                 print("Could not close the Arclet ID session.", file=sys.stderr)
+    print(summary(info))
     print(f"Uploaded {game} ({result['architectures']})\n{base}/developer/games/{game}/")
 
 

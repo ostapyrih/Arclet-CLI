@@ -52,7 +52,9 @@ def build_release(destination):
         if not wheel.is_file():
             raise ValueError(f"Missing expected universal wheel: {wheel.name}")
         compatibility = {"python": project["requires-python"], "dependencies": project["dependencies"]}
-        compatibility.update(game_sdk_manager=">=0.1.1,<0.2", optional_studio_core=">=0.1.1,<0.2")
+        manager = next(dep.removeprefix("arclet-sdk-manager") for dep in project["dependencies"]
+                       if dep.startswith("arclet-sdk-manager"))
+        compatibility.update(game_sdk_manager=manager, optional_studio_core=">=0.1.2,<0.2")
         files = sorted(stage.iterdir())
         entries = {p.name: {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size}
                    for p in files}

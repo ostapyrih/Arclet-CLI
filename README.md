@@ -50,7 +50,11 @@ the Core's usb extra; `arclet run --devices`, `arclet run . --port PORT`
 and `arclet usb --help` use the same native adapters as Studio.
 
 `arclet login`, `logout`, `services . [--watch]` and `upload build/jumper.arc`
-are explicit Network operations. Build, simulation and launch never implicitly
+are explicit Network operations. New uploads require compatibility metadata
+from an SDK that writes it. Run `arclet inspect build/jumper.arc --require` to
+check before signing in, or add `--json` for automation. To upload older
+projects, rebuild against the new pinned SDK; existing local archives still
+work. Build, simulation and launch never implicitly
 sync a store draft. Firmware administration, Java ME conversion and OS tests
 remain in [Arclet](https://github.com/ostapyrih/Arclet).
 
