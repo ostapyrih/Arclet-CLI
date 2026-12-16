@@ -31,7 +31,7 @@ class NewProjectPinTest(unittest.TestCase):
         manager.install_published.return_value = Path("/some/sdk")
         manager.metadata.return_value = {"sdk": "0.1.0"}
         for project_present, argv, expected in (
-            (False, ["install"], NEW_PROJECT_SDK),
+            (False, ["install"], "0.1.3"),
             (True, ["install"], "0.1.0"),
             (True, ["install", NEW_PROJECT_SDK], NEW_PROJECT_SDK),
         ):
@@ -53,7 +53,7 @@ class NewProjectPinTest(unittest.TestCase):
 
     def test_new_uses_its_cli_default_or_the_exact_explicit_pin(self):
         manager = Mock(DEFAULT_VERSION="0.1.0")
-        for options, expected in (([], NEW_PROJECT_SDK), (["--sdk", "0.1.0"], "0.1.0")):
+        for options, expected in (([], "0.1.3"), (["--sdk", "0.1.0"], "0.1.0")):
             with self.subTest(options=options), patch.dict(sys.modules, {"arclet_sdk": manager}), \
                     patch.object(sys, "argv", ["arclet", "new", "example", *options]), patch("builtins.print"):
                 dispatch()

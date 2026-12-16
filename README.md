@@ -21,6 +21,10 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
+CLI v0.1.3 defaults new projects, and `arclet sdk install` outside a project,
+to game SDK 0.1.3, downloaded by SDK Manager v0.1.4 or newer. Existing
+projects keep their exact `game.json` pin; change it explicitly when upgrading.
+
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
 before building. Output: `jumper/build/jumper.arc`. Source and settings live in
 `game.json` and the game files. Projects without an `"sdk"` field need one added.
