@@ -5,12 +5,12 @@ The CLI selects the pinned SDK. It does not own a compiler or require a GUI.
 
 ## From a clean checkout
 
-Linux/macOS, Python 3.10+. Clone using GitHub SSH access during private staging.
-These packages are installed from source, not a public package index.
+Linux/macOS, Python 3.10+. For source development, clone the public repositories.
+For a source development setup use these checkouts. Releases are distributed via GitHub Releases, not PyPI.
 
 ```sh
-git clone git@github.com:ostapyrih/Arclet-SDK.git
-git clone git@github.com:ostapyrih/Arclet-CLI.git
+git clone https://github.com/ostapyrih/Arclet-SDK.git
+git clone https://github.com/ostapyrih/Arclet-CLI.git
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install ./Arclet-SDK ./Arclet-CLI
@@ -73,11 +73,12 @@ Each repository's CI runs its own tests without credentials for sibling repos.
 
 ## Install offline without cloning
 
-Download the private Actions artifacts `arclet-sdk-install` and
-`arclet-cli-install` from their respective repos and put the wheel files,
-SDK archive and checksum in one directory. Authorized maintainers may
-transfer the same files to an offline computer. For optional Core, include
-the wheel from `arclet-studio-install`.
+Download the wheels and SDK ZIP from the tagged
+[SDK](https://github.com/ostapyrih/Arclet-SDK/releases/tag/v0.1.1) and
+[CLI](https://github.com/ostapyrih/Arclet-CLI/releases/tag/v0.1.1) releases.
+Verify each release's SHA256SUMS before combining the wheel and archive files
+under wheelhouse. For optional Core, include the wheel from the
+[Studio release](https://github.com/ostapyrih/Arclet-Studio/releases/tag/v0.1.1).
 
 ```sh
 python3 -m venv .venv
@@ -98,3 +99,36 @@ for USB and must be supplied separately in a USB wheelhouse.
 
 The integration test accepts the SDK ZIP path instead of a checkout. It uses
 the adjacent `.sha256` file and exercises both build entry points.
+
+## Published versions
+
+Tool releases use a tag matching the wheel version, currently `v0.1.1`.
+Each GitHub Release has `release.json` (version, source commit, compatibility
+and asset digests) and `SHA256SUMS` (SHA-256 checksums including the manifest).
+When upgrading a fixed dependency, use a new tag rather than replacing an
+asset. Arclet OS also pins each required archive digest in its own lockfile.
+
+Maintainers: merge the intended version to main, verify the Release candidate
+in CI, then push the matching v-tag or run **Actions → Release** on main with
+the exact version and `publish: true`. With `publish: false`, that workflow only
+produces downloadable artifacts. Publication uses the workflow's repository
+permissions; no personal token or firmware signing key is required. There is
+no automatic firmware release, and checksums aren't additional signatures.
+
+To regenerate the archives/wheels from committed HEAD with pinned build tools:
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes --only-binary=:all: -r tools/release-requirements.txt
+python tools/build_release.py --out dist
+```
+
+Use an empty dist directory. Source ZIPs use a canonical layout and fixed
+metadata. Wheels use the commit timestamp and pinned packaging tools; compare
+when using the same Python/build toolchain.
+
+With the CLI and SDK manager wheels installed, `arclet sdk install 0.1.0`
+downloads the exact SDK release asset using a built-in SHA-256 and version
+mapping. In a project directory, `arclet sdk install` instead uses its exact
+game.json SDK pin. A build never selects a different SDK or fetches anything.

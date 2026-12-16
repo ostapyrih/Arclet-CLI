@@ -10,9 +10,9 @@ def manage(argv):
     import arclet_sdk as sdk
     parser = argparse.ArgumentParser(prog="arclet sdk")
     actions = parser.add_subparsers(dest="action", required=True)
-    install = actions.add_parser("install", help="Install an exact release from a checkout or Git commit")
+    install = actions.add_parser("install", help="Install an exact published SDK version, or use an explicit offline source")
     install.add_argument("version", nargs="?", help="defaults to game.json's sdk field")
-    source = install.add_mutually_exclusive_group(required=True)
+    source = install.add_mutually_exclusive_group()
     source.add_argument("--from", type=Path, dest="source", metavar="SDK_DIR")
     source.add_argument("--commit", help="full SDK commit ID from ostapyrih/Arclet-SDK (Git SSH)")
     source.add_argument("--archive", type=Path, metavar="SDK_ZIP")
@@ -25,8 +25,13 @@ def manage(argv):
             print(info.parent.name, info.parent)
         return
     pin = args.version or sdk.metadata(".").get("sdk")
-    path = sdk.install(pin, source=args.source, commit=args.commit, archive=args.archive,
-                       archive_sha256=args.archive_sha256, sha256=args.sha256)
+    if args.source or args.commit or args.archive:
+        path = sdk.install(pin, source=args.source, commit=args.commit, archive=args.archive,
+                           archive_sha256=args.archive_sha256, sha256=args.sha256)
+    else:
+        if args.archive_sha256 is not None:
+            parser.error("--archive-sha256 requires --archive")
+        path = sdk.install_published(pin, sha256=args.sha256)
     print(path, (path / "SHA256").read_text().strip())
 
 
