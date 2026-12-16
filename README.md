@@ -1,12 +1,14 @@
 # Arclet CLI
 
-Use any editor, including VS Code, with the same project as Arclet Studio.
-The CLI selects the pinned SDK. It does not own a compiler or require a GUI.
+Create, build, test and upload Arclet games from a terminal and any editor, including VS Code.
+The CLI uses the SDK version pinned by each game. It does not bundle a compiler or require a GUI.
 
-## From a clean checkout
+**[Quickstart](https://ostapyrih.github.io/Arclet-Docs/start/) · [Installation, including offline](https://ostapyrih.github.io/Arclet-Docs/cli-install/) · [Command reference](https://ostapyrih.github.io/Arclet-Docs/cli/)** · [Українською](https://ostapyrih.github.io/Arclet-Docs/uk/cli/)
 
-Linux/macOS, Python 3.10+. For source development, clone the public repositories.
-For a source development setup use these checkouts. Releases are distributed via GitHub Releases, not PyPI.
+## Install from source
+
+Linux or macOS, Python 3.10+. To install released wheels instead, follow the
+[installation guide](https://ostapyrih.github.io/Arclet-Docs/cli-install/); releases are on GitHub, not PyPI.
 
 ```sh
 git clone https://github.com/ostapyrih/Arclet-SDK.git
@@ -14,17 +16,15 @@ git clone https://github.com/ostapyrih/Arclet-CLI.git
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install ./Arclet-SDK ./Arclet-CLI
-arclet sdk install 0.1.0 --from ./Arclet-SDK
+arclet sdk install --from ./Arclet-SDK
 arclet new jumper "Jumper"
-cd jumper
-arclet build
+arclet build jumper
 ```
 
-The small SDK manager is a Python dependency, not a GUI or an OS checkout.
-Install the [Xtensa toolchain](https://github.com/ostapyrih/Arclet-SDK#install-from-source)
-before building. Output: `build/jumper.arc`. Open this directory directly in VS Code.
-Source and settings live in game.json and the game files. Older projects need
-`"sdk": "0.1.0"` in game.json. Never commit keys or build output.
+Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
+before building. Output: `jumper/build/jumper.arc`. Source and settings live in
+`game.json` and the game files. Projects without an `"sdk"` field need one added.
+Never commit keys or build output.
 
 ## Reproducible setup
 
@@ -58,9 +58,6 @@ work. Build, simulation and launch never implicitly
 sync a store draft. Firmware administration, Java ME conversion and OS tests
 remain in [Arclet](https://github.com/ostapyrih/Arclet).
 
-MIT. Includes the original SDK's developer tools from
-[Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
-
 ## Offline integration check
 
 With all three local source trees and dependencies available, use an isolated
@@ -73,40 +70,13 @@ python Arclet-CLI/tests/integration.py ./Arclet-SDK
 
 The test uses a temporary SDK cache and key, requires the native compiler and
 host C++/zlib, verifies identical CLI/Core packages, and simulates both displays.
-Each repository's CI runs its own tests without credentials for sibling repos.
-
-## Install offline without cloning
-
-Download the wheels and SDK ZIP from the tagged
-[SDK](https://github.com/ostapyrih/Arclet-SDK/releases/tag/v0.1.1) and
-[CLI](https://github.com/ostapyrih/Arclet-CLI/releases/tag/v0.1.1) releases.
-Verify each release's SHA256SUMS before combining the wheel and archive files
-under wheelhouse. For optional Core, include the wheel from the
-[Studio release](https://github.com/ostapyrih/Arclet-Studio/releases/tag/v0.1.1).
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --no-index --find-links ./wheelhouse arclet-cli==0.1.1
-SDK_ARCHIVE=./wheelhouse/arclet-sdk-0.1.0.zip
-arclet sdk install 0.1.0 --archive "$SDK_ARCHIVE" \
-  --archive-sha256 "$(awk '{ print $1 }' "$SDK_ARCHIVE.sha256")"
-arclet new jumper
-arclet build jumper
-```
-
-Get the archive checksum from a trusted artifact before opening or installing
-the archive. Build still requires the separate Xtensa toolchain. This flow
-does not need Git, Studio or the OS checkout. For Core, install
-`arclet-studio-core==0.1.1` from the same directory; pyserial is only needed
-for USB and must be supplied separately in a USB wheelhouse.
-
-The integration test accepts the SDK ZIP path instead of a checkout. It uses
-the adjacent `.sha256` file and exercises both build entry points.
+The test also accepts an SDK ZIP instead of a checkout and then uses the adjacent
+`.sha256` file. Each repository's CI runs its own tests without credentials for sibling repos.
 
 ## Published versions
 
-Tool releases use a tag matching the wheel version, currently `v0.1.1`.
+Tool releases use a tag matching the wheel version. See the
+[latest release](https://github.com/ostapyrih/Arclet-CLI/releases/latest) and the [version matrix](https://ostapyrih.github.io/Arclet-Docs/versions/).
 Each GitHub Release has `release.json` (version, source commit, compatibility
 and asset digests) and `SHA256SUMS` (SHA-256 checksums including the manifest).
 When upgrading a fixed dependency, use a new tag rather than replacing an
@@ -132,7 +102,12 @@ Use an empty dist directory. Source ZIPs use a canonical layout and fixed
 metadata. Wheels use the commit timestamp and pinned packaging tools; compare
 when using the same Python/build toolchain.
 
-With the CLI and SDK manager wheels installed, `arclet sdk install 0.1.0`
+With the CLI and SDK manager wheels installed, `arclet sdk install VERSION`
 downloads the exact SDK release asset using a built-in SHA-256 and version
 mapping. In a project directory, `arclet sdk install` instead uses its exact
 game.json SDK pin. A build never selects a different SDK or fetches anything.
+
+## License
+
+[MIT](LICENSE). Includes the original SDK's developer tools from
+[Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
