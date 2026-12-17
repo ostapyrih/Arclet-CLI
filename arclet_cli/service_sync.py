@@ -13,13 +13,17 @@ from urllib import error, request
 from .project_sync import reconcile
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, NoRedirect, origin
 
-KEYS = ("matches", "runtime", "storage", "awards")
+KEYS = ("matches", "runtime", "awards")
 
 
-def flags(value):
+def flags(value, *, remote=False):
     # Old local manifests may contain a cloud hint. Leave it on disk only.
     if isinstance(value, dict):
         value = {k:v for k,v in value.items() if k != 'cloud'}
+    if isinstance(value, dict) and 'storage' in value:
+        if remote:
+            raise ValueError("Arclet Network has not retired the Game Records draft flag yet")
+        raise ValueError("Game Records are retired; remove services.storage from game.json")
     if not isinstance(value, dict) or any(k not in KEYS or type(v) is not bool for k, v in value.items()):
         raise ValueError("services must contain only boolean flags: " + ", ".join(KEYS))
     return value
@@ -86,7 +90,7 @@ class Project:
                               headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.token})
         with request.build_opener(NoRedirect).open(req, timeout=5) as response:
             result = json.load(response)
-        result['services'] = flags(result['services'])
+        result['services'] = flags(result['services'], remote=True)
         return result
 
     def sync(self, prefer=None):
@@ -96,7 +100,12 @@ class Project:
             raise ValueError('project changed or symlinked; reopen Studio')
         local = flags(meta.get('services', {}))
         state = json.loads(self.state.read_bytes()) if self.state.exists() else {}
-        previous = flags(state.get('services', state))
+        checkpoint = state.get('services', state)
+        # Keep unrelated merge baselines from older generated checkpoints.
+        # Neither manifest validation nor API transport accepts storage.
+        if isinstance(checkpoint, dict):
+            checkpoint = {k:v for k,v in checkpoint.items() if k != 'storage'}
+        previous = flags(checkpoint)
         snapshot = self.exchange({})
         remote = snapshot['services']
         if 'manifest' not in snapshot or 'listing' not in snapshot:

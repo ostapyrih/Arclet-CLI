@@ -9,6 +9,7 @@ import re
 import sys
 import urllib.error
 
+from . import NEW_PROJECT_SDK
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin, post
 
 
@@ -35,6 +36,19 @@ def upload_payload(blob, game, declaration, manifest_offset):
     return len(data).to_bytes(4, "little") + data + blob, AWARD_DECLARATION_TYPE
 
 
+def require_current_upload_sdk(pin):
+    if pin != NEW_PROJECT_SDK:
+        raise ValueError(f"New uploads require game SDK {NEW_PROJECT_SDK}. Rebuild and upload the new .arc.")
+
+
+def upload_report(blob):
+    """Validate the exact artifact before credentials, network or upload."""
+    from arclet_compat import parse
+    info = parse(blob, required=True).compatibility
+    require_current_upload_sdk(info.get("sdk"))
+    return info
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -42,18 +56,19 @@ def main():
     parser.add_argument("--network", default=DEFAULT_NETWORK, help="Arclet Network base URL")
     parser.add_argument("--achievement-declarations", type=Path, help="attach an opt-in SDK declaration matching this exact .arc")
     args = parser.parse_args()
-    from arclet_sdk import Project as Game
-    from arclet_compat import parse, summary
+    from arclet_sdk import Project as Game, metadata
+    from arclet_compat import summary
     base = origin(args.network)
     source = args.source.resolve()
     if source.is_dir():
         if not (source / "game.json").is_file():
             parser.error("expected a directory containing game.json")
+        require_current_upload_sdk(metadata(source).get("sdk"))
         source = Game.open(source).build()
     if source.suffix != ".arc" or not source.is_file():
         parser.error("expected a .arc file")
     blob = source.read_bytes()
-    info = parse(blob, required=True).compatibility
+    info = upload_report(blob)
     offset = int.from_bytes(blob[8:12], "little")
     try:
         game = blob[offset + 48:offset + 76].rstrip(b"\0").decode("ascii")

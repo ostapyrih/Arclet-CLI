@@ -21,8 +21,8 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.1.4 defaults new projects, and `arclet sdk install` outside a project,
-to game SDK 0.1.3, downloaded by SDK Manager v0.1.4 or newer. Existing
+CLI v0.1.5 defaults new projects, and `arclet sdk install` outside a project,
+to game SDK 0.1.6, downloaded by SDK Manager v0.1.6 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
@@ -134,3 +134,11 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
+
+New uploads validate the signed package metadata and require game SDK
+0.1.6. Older pinned projects still open, build and inspect locally; update
+your project's pin and rebuild before uploading. The default assumes the
+official immutable SDK 0.1.6 package is released.
+Remove the obsolete services.storage flag before syncing an old project.
+The prepinned CLI does not send that field and requires the matching Network
+draft update; it does not migrate or delete any old game data.

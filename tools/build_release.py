@@ -54,7 +54,10 @@ def build_release(destination):
         compatibility = {"python": project["requires-python"], "dependencies": project["dependencies"]}
         manager = next(dep.removeprefix("arclet-sdk-manager") for dep in project["dependencies"]
                        if dep.startswith("arclet-sdk-manager"))
-        compatibility.update(game_sdk_manager=manager, optional_studio_core=">=0.1.2,<0.2")
+        sys.path.insert(0, str(source))
+        from arclet_cli import NEW_PROJECT_SDK
+        compatibility.update(game_sdk_manager=manager, new_project_sdk=NEW_PROJECT_SDK,
+                             optional_studio_core=">=0.1.2,<0.2")
         files = sorted(stage.iterdir())
         entries = {p.name: {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size}
                    for p in files}

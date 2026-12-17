@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-NEW_PROJECT_SDK = "0.1.3"
+NEW_PROJECT_SDK = "0.1.6"
 
 
 def manage(argv):
@@ -51,7 +51,7 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.4")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.5")
     parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -86,7 +86,7 @@ def dispatch():
         p = argparse.ArgumentParser(prog="arclet inspect", description="Read compatibility from the .arc build itself")
         p.add_argument("package", type=Path)
         p.add_argument("--json", action="store_true")
-        p.add_argument("--require", action="store_true", help="require uploadable compatibility and signing envelope")
+        p.add_argument("--require", action="store_true", help="require compatibility and signing metadata; upload additionally requires the current SDK")
         opts = p.parse_args(extra)
         info = inspect(opts.package, required=opts.require)
         print(json.dumps(info, ensure_ascii=False, indent=2) if opts.json else summary(info))
