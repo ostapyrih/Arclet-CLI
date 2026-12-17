@@ -42,6 +42,8 @@ def rpc(base, token, game, envelope, raw_rules=None):
         result = json.load(response, parse_float=Decimal)
     if result.get("game") != game or result.get("environment") != envelope["environment"]:
         raise ValueError("server returned a different project or environment")
+    if result.get("kind", "database") != envelope.get("kind", "database"):
+        raise ValueError("server returned a different Cloud Data kind")
     return result
 
 def render_exact(value, indent=0):
@@ -64,6 +66,7 @@ def main(argv=None):
     parser.add_argument("--project", required=True, help="Arclet developer project ID")
     parser.add_argument("--env", required=True, choices=("development", "testers", "production"))
     parser.add_argument("--collection", required=True)
+    parser.add_argument("--kind", choices=("database", "files"), default="database")
     parser.add_argument("--network", default=DEFAULT_NETWORK)
     parser.add_argument("--file", type=Path)
     parser.add_argument("--scope", choices=("private", "shared"))
@@ -81,6 +84,8 @@ def main(argv=None):
         if not token:
             raise ValueError("sign in first with arclet login")
         env = {"environment":args.env}
+        if args.kind == "files":
+            env["kind"] = args.kind
         result = rpc(base, token, args.project, dict(env, action="status"))
         found = next((entry for entry in result["collections"] if entry["name"]==args.collection), None)
         current_revision = (found or {}).get("rulesRevision", 0)
@@ -92,7 +97,7 @@ def main(argv=None):
             print(render_exact(rules))
             return 0
         if args.action=="status":
-            print(render_exact({"project":args.project,"environment":args.env,"collection":args.collection,
+            print(render_exact({"project":args.project,"environment":args.env,**({"kind":args.kind} if args.kind=="files" else {}),"collection":args.collection,
                                 "scope":scope,"revision":current_revision,"rules":(found or {}).get("rules")}))
             return 0
         if args.action=="apply" and args.revision!=current_revision:
@@ -101,14 +106,15 @@ def main(argv=None):
         result = rpc(base, token, args.project, dict(env, action="apply-rules" if args.action=="apply" else "validate-rules",
                     name=args.collection, shared=args.scope=="shared", rulesRevision=current_revision), raw)
         if args.action=="preview":
-            print(render_exact({"project":args.project,"environment":args.env,"collection":args.collection,"revision":current_revision,
+            print(render_exact({"project":args.project,"environment":args.env,**({"kind":args.kind} if args.kind=="files" else {}),"collection":args.collection,"revision":current_revision,
                               "current":{"scope":scope,"rules":(found or {}).get("rules")},
                               "proposed":{"scope":args.scope,"rules":json.loads(raw,parse_float=Decimal)}}))
         elif args.action=="apply":
             saved = next((entry for entry in result["collections"] if entry["name"]==args.collection), None)
             if not saved or saved.get("rulesRevision") != current_revision + 1 or saved.get("shared") != (args.scope=="shared"):
                 raise ValueError("could not verify applied rules revision")
-            print(f"Applied to {args.project}/{args.env}/{args.collection}, revision {current_revision+1}.")
+            scope_path = f"{args.project}/{args.env}" + ("/files" if args.kind=="files" else "")
+            print(f"Applied to {scope_path}/{args.collection}, revision {current_revision+1}.")
         else:
             print("Rules valid. No changes written.")
         return 0

@@ -25,6 +25,18 @@ class RulesCLI(unittest.TestCase):
         self.assertEqual(rpc.call_args.args[3]["rulesRevision"],0)
         self.assertEqual(json.loads(rpc.call_args.args[4])["update"],"isServer")
 
+    def test_files_kind_sent_for_preview_and_lookup(self):
+        with patch.object(cloud_rules,"CredentialStore") as store, patch.object(cloud_rules,"rpc",return_value=dict(self.initial,kind="files")) as rpc:
+            store.return_value.read.return_value="fixture"
+            self.assertEqual(cloud_rules.main(["preview",*self.args,"--kind","files"]),0)
+        self.assertEqual([x.args[3]["kind"] for x in rpc.call_args_list],["files","files"])
+
+    def test_files_rpc_does_not_accept_database_reply(self):
+        from io import StringIO
+        with patch.object(cloud_rules,"post",return_value=StringIO(json.dumps(self.initial))):
+            with self.assertRaisesRegex(ValueError,"different Cloud Data kind"):
+                cloud_rules.rpc("https://arclet.test","fixture","test-game",{"environment":"testers","kind":"files"})
+
     def test_stale_apply_never_writes(self):
         prior = dict(self.initial,collections=[{"name":"shared-score","rulesRevision":3}])
         with patch.object(cloud_rules,"CredentialStore") as store, patch.object(cloud_rules,"rpc",return_value=prior) as rpc:

@@ -37,8 +37,8 @@ def upload_payload(blob, game, declaration, manifest_offset):
 
 
 def require_current_upload_sdk(pin):
-    if pin != NEW_PROJECT_SDK:
-        raise ValueError(f"New uploads require game SDK {NEW_PROJECT_SDK}. Rebuild and upload the new .arc.")
+    if pin not in ("0.1.6", NEW_PROJECT_SDK):
+        raise ValueError(f"New uploads require game SDK 0.1.6 or {NEW_PROJECT_SDK}. Rebuild and upload the new .arc.")
 
 
 def upload_report(blob):
