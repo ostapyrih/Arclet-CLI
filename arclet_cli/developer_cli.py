@@ -39,7 +39,7 @@ def origin(value):
 
 def post(base, path, body, content="application/json", **headers):
     req = request.Request(base + path, data=body, headers={"Content-Type": content, **headers})
-    return request.build_opener(NoRedirect).open(req, timeout=100 if content == "application/octet-stream" else 15)
+    return request.build_opener(NoRedirect).open(req, timeout=100 if content in ("application/octet-stream", "application/vnd.arclet.build+achievement-declarations") else 15)
 
 
 class CredentialStore:

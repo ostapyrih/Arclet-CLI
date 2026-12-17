@@ -21,7 +21,7 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.1.3 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.1.4 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.1.3, downloaded by SDK Manager v0.1.4 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
@@ -61,6 +61,25 @@ projects, rebuild against the new pinned SDK; existing local archives still
 work. Build, simulation and launch never implicitly
 sync a store draft. Firmware administration, Java ME conversion and OS tests
 remain in [Arclet](https://github.com/ostapyrih/Arclet).
+
+### Release-bound achievement presentation
+
+For games using achievements, sync the project with `arclet services .`.
+Create the declarations with the **source checkout** helper, not by modifying
+your pinned SDK archive. Keep the exact game.json used to build the package.
+For a release upload, use a CLI logged in to the intended Network origin:
+
+```sh
+python3 "$SDK_SOURCE/tools/achievement-declarations.py" game.json build/jumper.arc build/jumper.achievements.json
+arclet upload build/jumper.arc --achievement-declarations build/jumper.achievements.json --network "$NETWORK"
+```
+
+Replace jumper with your own package name. Pass the declarations on the
+first upload of a new binary; they cannot be retrofitted to an existing hash.
+The owner can edit presentation in Services and publish it separately only
+after the exact build is reviewed and released. For testing always pass
+`--network` explicitly to login, services and upload with your isolated
+Development URL. Publication is disabled there.
 
 ## Offline integration check
 

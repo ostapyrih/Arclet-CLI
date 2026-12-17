@@ -9,8 +9,6 @@ import re
 import sys
 import urllib.error
 
-from arclet_sdk import Project as Game
-from arclet_compat import parse, summary
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin, post
 
 
@@ -18,12 +16,34 @@ ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,26}")
 COOKIE = "__Host-arclet"
 
 
+AWARD_DECLARATION_TYPE = "application/vnd.arclet.build+achievement-declarations"
+AWARD_DECLARATION_LIMIT = 32 * 1024
+
+
+def upload_payload(blob, game, declaration, manifest_offset):
+    if declaration is None:
+        return blob, "application/octet-stream"
+    with declaration.open("rb") as f:
+        data = f.read(AWARD_DECLARATION_LIMIT + 1)
+    if not 0 < len(data) <= AWARD_DECLARATION_LIMIT:
+        raise ValueError("achievement declarations are limited to 32 KiB")
+    entry = json.loads(data)
+    if (not isinstance(entry, dict) or entry.get("schema") != 1
+            or entry.get("game") != game or entry.get("sha512") != hashlib.sha512(blob).hexdigest()
+            or entry.get("version") != int.from_bytes(blob[manifest_offset + 8:manifest_offset + 12], "little")):
+        raise ValueError("achievement declarations do not match this .arc's hash, game ID and version")
+    return len(data).to_bytes(4, "little") + data + blob, AWARD_DECLARATION_TYPE
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--nick", help="prompt for a password instead of using the saved CLI login")
     parser.add_argument("--network", default=DEFAULT_NETWORK, help="Arclet Network base URL")
+    parser.add_argument("--achievement-declarations", type=Path, help="attach an opt-in SDK declaration matching this exact .arc")
     args = parser.parse_args()
+    from arclet_sdk import Project as Game
+    from arclet_compat import parse, summary
     base = origin(args.network)
     source = args.source.resolve()
     if source.is_dir():
@@ -42,6 +62,7 @@ def main():
     if not ID.fullmatch(game):
         parser.error("invalid Game ID in .arc")
 
+    payload, mime = upload_payload(blob, game, args.achievement_declarations, offset)
     token = None if args.nick else CredentialStore(base).read()
     if not args.nick and not token:
         raise ValueError("run arclet login before uploading a build")
@@ -53,7 +74,7 @@ def main():
                 cookies = SimpleCookie(response.headers.get("Set-Cookie", ""))
                 session = cookies[COOKIE].value
         headers = {"Cookie": f"{COOKIE}={session}"} if session else {"Authorization": f"Bearer {token}"}
-        with post(base, f"/api/v1/developer/builds/{game}", blob, "application/octet-stream", **headers) as response:
+        with post(base, f"/api/v1/developer/builds/{game}", payload, mime, **headers) as response:
             result = json.load(response)
         if result["sha512"] != hashlib.sha512(blob).hexdigest():
             raise ValueError("uploaded build hash did not match")
