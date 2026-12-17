@@ -21,7 +21,7 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.1.5 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.1.6 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.1.6, downloaded by SDK Manager v0.1.6 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
@@ -142,3 +142,9 @@ official immutable SDK 0.1.6 package is released.
 Remove the obsolete services.storage flag before syncing an old project.
 The prepinned CLI does not send that field and requires the matching Network
 draft update; it does not migrate or delete any old game data.
+
+### Cloud Data rules
+
+Use `arclet rules preview`, `export` and `apply` to manage the same rules JSON as
+Developer Console. The command requires an explicit project, collection and
+Environment. Applying requires the revision printed by preview. [Rules guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/cloud-data-rules.md).
