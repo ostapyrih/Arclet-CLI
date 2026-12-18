@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-NEW_PROJECT_SDK = "0.1.7"
+NEW_PROJECT_SDK = "0.1.8"
 
 
 def manage(argv):
@@ -48,10 +48,10 @@ def manage(argv):
 
 def dispatch():
     commands = {"login": "developer_cli", "logout": "developer_cli",
-                "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access"}
+                "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.8")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.9")
     parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -67,7 +67,7 @@ def dispatch():
         p.add_argument("--sdk", default=NEW_PROJECT_SDK,
                        help=f"exact SDK for this new project (default: {NEW_PROJECT_SDK})")
         starter = p.add_mutually_exclusive_group()
-        for name in ("sessions", "world"):
+        for name in ("sessions",):
             starter.add_argument("--" + name, action="store_const", const=name, dest="starter")
         opts = p.parse_args(extra)
         print(sdk.Project.create(opts.directory, opts.title, pin=opts.sdk,
