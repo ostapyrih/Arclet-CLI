@@ -15,6 +15,7 @@ import webbrowser
 DEFAULT_NETWORK = "https://arclet.ostapyrih.com"
 CLI_PATH = "/api/v1/developer/cli"
 TOKEN = re.compile(r"[a-f0-9]{64}")
+USER_AGENT = "Arclet-CLI (+https://github.com/ostapyrih/Arclet-CLI)"
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -38,7 +39,9 @@ def origin(value):
 
 
 def post(base, path, body, content="application/json", **headers):
-    req = request.Request(base + path, data=body, headers={"Content-Type": content, **headers})
+    req = request.Request(base + path, data=body, headers={
+        "Content-Type": content, "User-Agent": USER_AGENT, **headers,
+    })
     return request.build_opener(NoRedirect).open(req, timeout=100 if content in ("application/octet-stream", "application/vnd.arclet.build+achievement-declarations") else 15)
 
 
