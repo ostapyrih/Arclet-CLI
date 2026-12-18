@@ -21,8 +21,8 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.1.6 defaults new projects, and `arclet sdk install` outside a project,
-to game SDK 0.1.6, downloaded by SDK Manager v0.1.6 or newer. Existing
+CLI v0.1.9 defaults new projects, and `arclet sdk install` outside a project,
+to game SDK 0.1.8, downloaded by SDK Manager v0.1.8 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
@@ -135,10 +135,9 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
 
-New uploads validate the signed package metadata and require game SDK
-0.1.6. Older pinned projects still open, build and inspect locally; update
-your project's pin and rebuild before uploading. The default assumes the
-official immutable SDK 0.1.6 package is released.
+New uploads validate the signed package metadata and accept game SDK 0.1.6,
+0.1.7 or 0.1.8. Older pinned projects still open, build and inspect locally;
+update your project's pin and rebuild before uploading.
 Remove the obsolete services.storage flag before syncing an old project.
 The prepinned CLI does not send that field and requires the matching Network
 draft update; it does not migrate or delete any old game data.
@@ -147,7 +146,21 @@ draft update; it does not migrate or delete any old game data.
 
 Use `arclet rules preview`, `export` and `apply` to manage the same rules JSON as
 Developer Console. The command requires an explicit project, collection and
-Environment. Applying requires the revision printed by preview. [Rules guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/cloud-data-rules.md).
+Environment; add `--kind files` for a Cloud Storage collection. Applying requires the revision printed by preview. [Rules guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/cloud-data-rules.md).
+
+### Runtime instances
+
+The project owner registers and controls managed WASM server instances:
+
+```sh
+arclet runtime --project my-game list
+arclet runtime --project my-game configure overworld --version 1.0.0 --seats 16 --on-demand --allow-players
+arclet runtime --project my-game start overworld -- '-128:-128'
+arclet runtime --project my-game events 42
+arclet runtime --project my-game stop 42
+```
+
+Also `restart ID` and `retire TEMPLATE`. [Runtime instances guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/runtime-instances.md).
 
 ### Enable Cloud Database or Cloud Storage
 
