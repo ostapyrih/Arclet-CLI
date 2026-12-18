@@ -160,7 +160,7 @@ arclet runtime --project my-game events 42
 arclet runtime --project my-game stop 42
 ```
 
-Also `restart ID` and `retire TEMPLATE`. [Runtime instances guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/runtime-instances.md).
+Also `restart ID` and `retire --yes ID`. [Runtime instances guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/runtime-instances.md).
 
 ### Enable Cloud Database or Cloud Storage
 
