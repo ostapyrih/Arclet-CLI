@@ -48,7 +48,7 @@ def manage(argv):
 
 def dispatch():
     commands = {"login": "developer_cli", "logout": "developer_cli",
-                "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules"}
+                "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
     parser.add_argument("--version", action="version", version="%(prog)s 0.1.7")

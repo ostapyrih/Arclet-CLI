@@ -148,3 +148,25 @@ draft update; it does not migrate or delete any old game data.
 Use `arclet rules preview`, `export` and `apply` to manage the same rules JSON as
 Developer Console. The command requires an explicit project, collection and
 Environment. Applying requires the revision printed by preview. [Rules guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/cloud-data-rules.md).
+
+### Enable Cloud Database or Cloud Storage
+
+After `arclet login` as the project owner:
+
+```sh
+arclet cloud-data status --project my-game --env testers
+arclet cloud-data enable --project my-game --env testers
+arclet cloud-data enable --project my-game --env testers --kind files
+arclet cloud-data apply --file cloud-access.json
+```
+
+Example `cloud-access.json`:
+
+```json
+{"version":1,"project":"my-game","environment":"testers","kind":"database","enabled":true}
+```
+
+The same setting is available in Developer Console → Services. Access is off
+by default and is isolated by project, service and environment. The JSON is
+applied only by an authenticated owner running the explicit command; a game
+build cannot enable the service. Collection rules are managed separately.
