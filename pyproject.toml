@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arclet-cli"
-version = "0.1.12"
+version = "0.2.0"
 description = "Develop Arclet games in any editor"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["arclet-sdk-manager>=0.1.12,<0.2"]
+dependencies = ["arclet-sdk-manager>=0.2.0,<0.3"]
 
 [tool.setuptools]
 packages = ["arclet_cli"]

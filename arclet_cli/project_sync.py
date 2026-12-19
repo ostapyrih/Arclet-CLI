@@ -6,7 +6,7 @@ from urllib import request
 
 from .developer_cli import NoRedirect
 
-FIELDS = ('sessions', 'server', 'achievements', 'requires', 'uses',
+FIELDS = ('sessions', 'server', 'achievements', 'requires', 'uses', 'interfaces', 'canvas',
           'display', 'net', 'ram', 'ram_wanted', 'version', 'min_system', 'author',
           'genre', 'license', 'source_url', 'per_arch_download', 'type')
 TEXT = ('name', 'description')

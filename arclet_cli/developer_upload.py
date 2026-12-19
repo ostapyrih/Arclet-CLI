@@ -37,15 +37,15 @@ def upload_payload(blob, game, declaration, manifest_offset):
 
 
 def require_current_upload_sdk(pin):
-    if pin not in ("0.1.6", "0.1.7", NEW_PROJECT_SDK):
-        raise ValueError(f"New uploads require game SDK 0.1.6, 0.1.7 or {NEW_PROJECT_SDK}. Rebuild and upload the new .arc.")
+    if pin != NEW_PROJECT_SDK:
+        raise ValueError(f"New uploads require game SDK {NEW_PROJECT_SDK} (Arclet ABI 1.0). Rebuild and upload the new .arc.")
 
 
 def upload_report(blob):
     """Validate the exact artifact before credentials, network or upload."""
     from arclet_compat import parse
-    info = parse(blob, required=True).compatibility
-    require_current_upload_sdk(info.get("sdk"))
+    info = parse(blob, signed=True).info()
+    require_current_upload_sdk(".".join(map(str, info["sdk"])))
     return info
 
 
