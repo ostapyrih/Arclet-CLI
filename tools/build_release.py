@@ -57,7 +57,7 @@ def build_release(destination):
         sys.path.insert(0, str(source))
         from arclet_cli import NEW_PROJECT_SDK
         compatibility.update(game_sdk_manager=manager, new_project_sdk=NEW_PROJECT_SDK,
-                             optional_studio_core=">=0.1.2,<0.2")
+                             optional_studio_core=">=0.2.0,<0.3")
         files = sorted(stage.iterdir())
         entries = {p.name: {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size}
                    for p in files}
