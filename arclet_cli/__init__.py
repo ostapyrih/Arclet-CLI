@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-NEW_PROJECT_SDK = "0.1.10"
+NEW_PROJECT_SDK = "0.1.11"
 
 
 def manage(argv):
@@ -51,7 +51,7 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.10")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.1.11")
     parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
