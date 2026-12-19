@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-NEW_PROJECT_SDK = "0.1.12"
+NEW_PROJECT_SDK = "0.2.0"
 
 
 def manage(argv):
@@ -51,7 +51,7 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.12")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.2.0")
     parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -88,8 +88,8 @@ def dispatch():
         p.add_argument("--json", action="store_true")
         p.add_argument("--require", action="store_true", help="require compatibility and signing metadata; upload additionally requires the current SDK")
         opts = p.parse_args(extra)
-        info = inspect(opts.package, required=opts.require)
-        print(json.dumps(info, ensure_ascii=False, indent=2) if opts.json else summary(info))
+        info = inspect(opts.package, signed=opts.require)
+        print(json.dumps(info, ensure_ascii=False, indent=2, default=list) if opts.json else summary(info))
     elif cmd in studio:
         try:
             from arclet_studio import command

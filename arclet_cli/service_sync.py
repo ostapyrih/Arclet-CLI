@@ -32,7 +32,8 @@ def flags(value, *, remote=False):
 def inferred(meta):
     defaults = {}
     if (meta.get('sessions') or meta.get('server') or
-            any('match' in meta.get(group, {}).get('features', []) for group in ('uses', 'requires'))):
+            any(f in meta.get(group, {}).get('features', []) for f in ('match', 'sessions')
+                for group in ('uses', 'requires'))):
         defaults['matches'] = True
     if meta.get('server'):
         defaults['runtime'] = True
