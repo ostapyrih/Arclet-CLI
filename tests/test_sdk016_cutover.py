@@ -15,14 +15,14 @@ from arclet_cli.service_sync import Project, flags
 
 class LatestSDK(TestCase):
     def test_artifact_pin_only(self):
-        for sdk in ("0.1.3", "0.1.4", "0.1.5"):
-            parse = Mock(return_value=SimpleNamespace(compatibility={"sdk": sdk}))
+        for sdk in ((0, 1, 6), (0, 1, 12), (0, 2, 1)):
+            parse = Mock(return_value=SimpleNamespace(info=lambda sdk=sdk: {"sdk": sdk}))
             compat = SimpleNamespace(parse=parse)
             # The stock release workflow tests the CLI without installed dependencies.
             with self.subTest(sdk=sdk), patch.dict(sys.modules, {"arclet_compat": compat}):
-                with self.assertRaisesRegex(ValueError, "New uploads require game SDK 0.1.6"):
+                with self.assertRaisesRegex(ValueError, "New uploads require game SDK 0.2.0"):
                     upload_report(b"artifact")
-                parse.assert_called_once_with(b"artifact", required=True)
+                parse.assert_called_once_with(b"artifact", signed=True)
 
     def test_old_local_project_refused_before_build_or_login(self):
         with TemporaryDirectory() as d:
@@ -34,7 +34,7 @@ class LatestSDK(TestCase):
             with patch.object(sys, "argv", ["arclet upload", d]), \
                     patch.dict(sys.modules, {"arclet_sdk": manager, "arclet_compat": compat}), \
                     patch("arclet_cli.developer_upload.CredentialStore.read") as login:
-                with self.assertRaisesRegex(ValueError, "New uploads require game SDK 0.1.6"):
+                with self.assertRaisesRegex(ValueError, "New uploads require game SDK 0.2.0"):
                     main()
                 build.assert_not_called()
                 login.assert_not_called()
