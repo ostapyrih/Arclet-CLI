@@ -5,6 +5,11 @@ The CLI uses the SDK version pinned by each game. It does not bundle a compiler 
 
 **[Quickstart](https://ostapyrih.github.io/Arclet-Docs/start/) · [Installation, including offline](https://ostapyrih.github.io/Arclet-Docs/cli-install/) · [Command reference](https://ostapyrih.github.io/Arclet-Docs/cli/)** · [Українською](https://ostapyrih.github.io/Arclet-Docs/uk/cli/)
 
+With the matching Studio Core source build, `arclet serve --stdio` starts the
+[Studio protocol](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
+The CLI registers the optional Network adapter used by explicit `project.sync`
+requests. Local build and launch never sync implicitly.
+
 ## Install from source
 
 Linux or macOS, Python 3.10+. To install released wheels instead, follow the

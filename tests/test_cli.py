@@ -18,6 +18,33 @@ class CommandTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             combine("local", "remote", "old")
 
+    def test_serve_delegates_to_core(self):
+        core = Mock()
+        with patch.dict(sys.modules, {"arclet_studio": core}), \
+                patch.object(sys, "argv", ["arclet", "serve", "--stdio"]):
+            dispatch()
+        core.command.assert_called_once_with("serve", ["--stdio"])
+
+    def test_sync_adapter_checks_merged_manifest_before_writing(self):
+        import json
+        from tempfile import TemporaryDirectory
+        from arclet_cli.service_sync import sync_project
+
+        with TemporaryDirectory() as work, patch.object(Path, "home", return_value=Path(work)), \
+                patch("arclet_cli.service_sync.CredentialStore"), \
+                patch("arclet_cli.service_sync.Project.exchange") as exchange:
+            path = Path(work) / "game.json"
+            original = '{"id":"demo","version":"0.1.0"}'
+            path.write_text(original)
+            exchange.return_value = dict(services={}, manifest={"display": ["invalid"]},
+                                         listing={"assets": {}}, revision=1)
+            validate = Mock(side_effect=ValueError("Invalid merged manifest"))
+            with self.assertRaisesRegex(ValueError, "Invalid merged manifest"):
+                sync_project(work, validate=validate)
+            self.assertEqual(validate.call_args.args[0]["display"], ["invalid"])
+            exchange.assert_called_once_with({})
+            self.assertEqual(json.loads(path.read_text()), json.loads(original))
+
     def test_no_implicit_gui(self):
         with patch.dict(sys.modules, {"arclet_studio": None}), \
                 patch.object(sys, "argv", ["arclet", "run", "--profiles"]):

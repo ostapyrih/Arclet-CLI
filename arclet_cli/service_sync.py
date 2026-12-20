@@ -94,7 +94,7 @@ class Project:
         result['services'] = flags(result['services'], remote=True)
         return result
 
-    def sync(self, prefer=None):
+    def sync(self, prefer=None, *, validate=None):
         raw = self.path.read_bytes()
         meta = json.loads(raw)
         if meta.get('id') != self.game or self.path.is_symlink():
@@ -116,6 +116,8 @@ class Project:
         combined = merge({**defaults, **local}, remote, previous, prefer)
         if combined != local:
             result['services'] = {**meta.get('services', {}), **combined}
+        if validate is not None:
+            validate(result)
         if combined != remote or patch:
             if self.path.read_bytes() != raw:
                 raise ValueError('game.json changed during sync; retry')
@@ -145,6 +147,19 @@ class Project:
                     return
 
 
+def connected_project(directory, network=None):
+    base = origin(os.getenv('ARCLET_NETWORK', DEFAULT_NETWORK) if network is None else network)
+    token = CredentialStore(base).read()
+    if not token:
+        raise ValueError('run arclet login first')
+    return Project(directory, base, token)
+
+
+def sync_project(directory, prefer=None, network=None, *, validate=None):
+    """Explicit Studio adapter. Credentials never cross the RPC boundary."""
+    return connected_project(directory, network).sync(prefer, validate=validate)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory')
@@ -152,11 +167,7 @@ def main():
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--prefer', choices=['local', 'remote'])
     args = parser.parse_args()
-    base = origin(args.network)
-    token = CredentialStore(base).read()
-    if not token:
-        raise ValueError('run arclet login first')
-    project = Project(args.directory, base, token)
+    project = connected_project(args.directory, args.network)
     print(json.dumps(project.sync(args.prefer)))
     if args.watch:
         project.watch()

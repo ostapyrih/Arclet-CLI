@@ -49,7 +49,7 @@ def manage(argv):
 def dispatch():
     commands = {"login": "developer_cli", "logout": "developer_cli",
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
-    studio = {"sim", "run", "online", "usb"}
+    studio = {"sim", "run", "online", "usb", "serve"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
     parser.add_argument("--version", action="version", version="%(prog)s 0.2.1")
     parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
