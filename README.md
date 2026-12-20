@@ -9,6 +9,9 @@ With the matching Studio Core source build, `arclet serve --stdio` starts the
 [Studio protocol](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
 The CLI registers the optional Network adapter used by explicit `project.sync`
 requests. Local build and launch never sync implicitly.
+The adapter reports HTTP status and body sizes for JSON and asset transfers
+to Core. Use `inspector.subscribe` for live summaries or `inspector.export`
+for a filtered snapshot in the same stdio session.
 
 ## Install from source
 

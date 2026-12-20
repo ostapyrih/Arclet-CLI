@@ -2,7 +2,7 @@
 import hashlib
 from pathlib import Path
 import re
-from urllib import request
+from urllib import error, request
 
 from .developer_cli import NoRedirect
 
@@ -42,12 +42,28 @@ def image_key(blob):
     return hashlib.sha512(blob).hexdigest()+ext
 
 
+def transfer_body(req, timeout, on_exchange, limit=-1):
+    """Report only body sizes and HTTP status to Studio, including asset requests."""
+    sent = len(req.data or b"")
+    try:
+        with request.build_opener(NoRedirect).open(req, timeout=timeout) as response:
+            body = response.read() if limit < 0 else response.read(limit)
+    except error.HTTPError as exc:
+        if on_exchange:
+            on_exchange(sent, None, exc.code)
+        raise
+    if on_exchange:
+        on_exchange(sent, len(body), response.status)
+    return body
+
+
 class Images:
     def __init__(self, project):
         self.root = project.path.parent
         self.url = project.url.replace('/developer/services/', '/developer/assets/') + '/'
         self.token = project.token
         self.files = {}
+        self.on_exchange = getattr(project, "on_exchange", None)
 
     def read(self, rel):
         if not isinstance(rel, str) or Path(rel).is_absolute():
@@ -66,8 +82,7 @@ class Images:
     def transfer(self, key, blob=None):
         req = request.Request(self.url+key, data=blob, headers={
             'Authorization':'Bearer '+self.token, 'Content-Type':'application/octet-stream'})
-        with request.build_opener(NoRedirect).open(req, timeout=30) as r:
-            return r.read(LIMIT+1)
+        return transfer_body(req, 30, self.on_exchange, LIMIT+1)
 
     def download(self, key):
         if not IMAGE.fullmatch(key):

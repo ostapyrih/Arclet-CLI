@@ -10,8 +10,8 @@ import tempfile
 import time
 from urllib import error, request
 
-from .project_sync import reconcile
-from .developer_cli import CredentialStore, DEFAULT_NETWORK, NoRedirect, origin
+from .project_sync import reconcile, transfer_body
+from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin
 
 KEYS = ("matches", "runtime", "awards")
 
@@ -83,14 +83,15 @@ class Project:
             raise ValueError('invalid game ID')
         self.url = origin(base) + '/api/v1/developer/services/' + self.game
         self.token = token
+        self.on_exchange = None
         key = hashlib.sha256((self.url + '\n' + str(self.path)).encode()).hexdigest()
         self.state = Path.home() / '.arclet' / 'services' / key
 
     def exchange(self, payload):
         req = request.Request(self.url, data=json.dumps(payload).encode(),
                               headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.token})
-        with request.build_opener(NoRedirect).open(req, timeout=5) as response:
-            result = json.load(response)
+        body = transfer_body(req, 5, self.on_exchange)
+        result = json.loads(body)
         result['services'] = flags(result['services'], remote=True)
         return result
 
@@ -155,9 +156,11 @@ def connected_project(directory, network=None):
     return Project(directory, base, token)
 
 
-def sync_project(directory, prefer=None, network=None, *, validate=None):
+def sync_project(directory, prefer=None, network=None, *, validate=None, on_exchange=None):
     """Explicit Studio adapter. Credentials never cross the RPC boundary."""
-    return connected_project(directory, network).sync(prefer, validate=validate)
+    project = connected_project(directory, network)
+    project.on_exchange = on_exchange
+    return project.sync(prefer, validate=validate)
 
 
 def main():
