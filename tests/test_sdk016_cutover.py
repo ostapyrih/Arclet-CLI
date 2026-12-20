@@ -1,4 +1,4 @@
-"""Latest-only client upload preflight without credentials or network."""
+"""Signed package client upload preflight without credentials or network."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ from arclet_cli.service_sync import Project, flags
 
 class LatestSDK(TestCase):
     def test_artifact_pin_only(self):
-        for sdk in ((0, 1, 6), (0, 1, 12), (0, 2, 1)):
+        for sdk in ((0, 1, 6), (0, 1, 12), (0, 2, 2)):
             parse = Mock(return_value=SimpleNamespace(info=lambda sdk=sdk: {"sdk": sdk}))
             compat = SimpleNamespace(parse=parse)
             # The stock release workflow tests the CLI without installed dependencies.
@@ -23,6 +23,24 @@ class LatestSDK(TestCase):
                 with self.assertRaisesRegex(ValueError, "New uploads require game SDK 0.2.0"):
                     upload_report(b"artifact")
                 parse.assert_called_once_with(b"artifact", signed=True)
+
+    def test_upload_uses_parsed_abi_id_and_exact_signed_bytes(self):
+        from io import StringIO
+        blob = bytes(512)
+        with TemporaryDirectory() as d:
+            package = Path(d) / "demo.arc"
+            package.write_bytes(blob)
+            for version in ((0, 2, 0), (0, 2, 1)):
+                info = {"id": "demo", "sdk": version}
+                compat = SimpleNamespace(parse=lambda *a, **k: SimpleNamespace(info=lambda: info), summary=str)
+                manager = SimpleNamespace(Project=Mock(), metadata=Mock())
+                receipt = {"sha512": hashlib.sha512(blob).hexdigest(), "architectures": "ESP32"}
+                with patch.object(sys, "argv", ["arclet upload", str(package)]), \
+                        patch.dict(sys.modules, {"arclet_sdk": manager, "arclet_compat": compat}), \
+                        patch("arclet_cli.developer_upload.CredentialStore"), \
+                        patch("arclet_cli.developer_upload.post", return_value=StringIO(json.dumps(receipt))) as send:
+                    main()
+                    self.assertEqual(send.call_args.args[1:3], ("/api/v1/developer/builds/demo", blob))
 
     def test_old_local_project_refused_before_build_or_login(self):
         with TemporaryDirectory() as d:

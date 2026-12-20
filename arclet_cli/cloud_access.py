@@ -1,6 +1,7 @@
 """Read or explicitly change Cloud Data access for one owned project and environment."""
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 from urllib import error
@@ -29,8 +30,9 @@ def load_access(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="arclet cloud-data", description=__doc__)
-    parser.add_argument("action", choices=("status", "enable", "disable", "apply"))
+    parser.add_argument("action", choices=("status", "enable", "disable", "apply", "grant-player", "revoke-player"))
     parser.add_argument("--project")
+    parser.add_argument("--player", help="Arclet ID nickname for a Development Database grant")
     parser.add_argument("--env", choices=ENVIRONMENTS)
     parser.add_argument("--kind", choices=KINDS)
     parser.add_argument("--file", type=Path)
@@ -51,11 +53,22 @@ def main(argv=None):
         if not isinstance(project, str) or not GAME.fullmatch(project) or env not in ENVIRONMENTS or kind not in KINDS:
             raise ValueError("provide a valid project, environment and kind")
 
+        grant = action in ("grant-player", "revoke-player")
+        if grant:
+            if env != "development" or kind != "database" or not re.fullmatch("[a-zA-Z0-9_]{3,20}", args.player or ""):
+                raise ValueError("player grants require --env development, database and a valid --player nickname")
+        elif args.player is not None:
+            raise ValueError("--player requires grant-player or revoke-player")
         base = origin(args.network)
         token = CredentialStore(base).read()
         if not token:
             raise ValueError("sign in first with arclet login")
-        result = rpc(base, token, project, {"environment": env, "kind": kind, "action": action})
+        request = {"environment": env, "kind": kind, "action": action}
+        if grant:
+            rpc(base, token, project, dict(request, name=args.player))
+            print(json.dumps({"project": project, **request}))
+            return 0
+        result = rpc(base, token, project, request)
         enabled = result.get("enabled")
         if type(enabled) is not bool or expected is not None and enabled != expected:
             raise ValueError("server did not confirm the requested state")

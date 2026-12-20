@@ -10,6 +10,18 @@ from arclet_cli import cloud_access
 
 
 class CloudAccessCLI(unittest.TestCase):
+    def test_database_players(self):
+        with patch.object(cloud_access, "CredentialStore"), patch.object(cloud_access, "rpc") as rpc:
+            for action in ("grant-player", "revoke-player"):
+                args = [action, "--project", "sample-game", "--player", "GardenTester", "--env"]
+                for flags in (["testers"], ["production"], ["development", "--kind", "files"]):
+                    self.assertEqual(cloud_access.main(args + flags), 1)
+                rpc.assert_not_called()
+                self.assertEqual(cloud_access.main(args + ["development"]), 0)
+                self.assertEqual(rpc.call_args.args[3], dict(action=action, name="GardenTester",
+                                                            kind="database", environment="development"))
+                rpc.reset_mock()
+
     def setUp(self):
         self.target = ["--project", "sample-game", "--env", "testers"]
         self.folder = tempfile.TemporaryDirectory()

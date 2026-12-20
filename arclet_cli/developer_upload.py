@@ -9,7 +9,6 @@ import re
 import sys
 import urllib.error
 
-from . import NEW_PROJECT_SDK
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin, post
 
 
@@ -37,8 +36,8 @@ def upload_payload(blob, game, declaration, manifest_offset):
 
 
 def require_current_upload_sdk(pin):
-    if pin != NEW_PROJECT_SDK:
-        raise ValueError(f"New uploads require game SDK {NEW_PROJECT_SDK} (Arclet ABI 1.0). Rebuild and upload the new .arc.")
+    if pin not in ("0.2.0", "0.2.1"):
+        raise ValueError("New uploads require game SDK 0.2.0 or 0.2.1 (Arclet ABI 1.0). Rebuild and upload the new .arc.")
 
 
 def upload_report(blob):
@@ -70,9 +69,8 @@ def main():
     blob = source.read_bytes()
     info = upload_report(blob)
     offset = int.from_bytes(blob[8:12], "little")
-    try:
-        game = blob[offset + 48:offset + 76].rstrip(b"\0").decode("ascii")
-    except UnicodeError:
+    game = info.get("id")
+    if not isinstance(game, str) or not ID.fullmatch(game):
         parser.error("invalid Game ID in .arc")
     if not ID.fullmatch(game):
         parser.error("invalid Game ID in .arc")

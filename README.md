@@ -144,7 +144,7 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
 
-New uploads validate the signed package (format 1) and accept game SDK 0.2.0.
+New uploads validate the signed package (format 1) and accept game SDK 0.2.0 and 0.2.1.
 Arclet OS 0.2.0 runs only ABI 1.0 packages and refuses pre-release builds, so
 rebuild older projects on SDK 0.2.0 before uploading. Older pinned projects still open, build and inspect locally;
 update your project's pin and rebuild before uploading.
@@ -171,6 +171,18 @@ arclet runtime --project my-game stop 42
 ```
 
 Also `restart ID` and `retire --yes ID`. [Runtime instances guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/runtime-instances.md).
+
+### Share Development Cloud Database
+
+The project owner can authorize another linked Arclet ID for private USB
+builds. This requires Network with migration 070 and the Database service
+enabled in Development. The grant covers this project's Development Database
+only. It expires on revocation, including previously issued game credentials.
+
+```sh
+arclet cloud-data grant-player --project my-game --env development --player GardenTester
+arclet cloud-data revoke-player --project my-game --env development --player GardenTester
+```
 
 ### Enable Cloud Database or Cloud Storage
 
