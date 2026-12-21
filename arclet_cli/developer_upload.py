@@ -10,6 +10,7 @@ import sys
 import urllib.error
 
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin, post
+from . import game_admission
 
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,26}")
@@ -35,16 +36,19 @@ def upload_payload(blob, game, declaration, manifest_offset):
     return len(data).to_bytes(4, "little") + data + blob, AWARD_DECLARATION_TYPE
 
 
-def require_current_upload_sdk(pin):
-    if pin not in ("0.2.0", "0.2.1"):
-        raise ValueError("New uploads require game SDK 0.2.0 or 0.2.1 (Arclet ABI 1.0). Rebuild and upload the new .arc.")
-
-
 def upload_report(blob):
     """Validate the exact artifact before credentials, network or upload."""
-    from arclet_compat import parse
+    from arclet_compat import INTERFACES, parse
     info = parse(blob, signed=True).info()
-    require_current_upload_sdk(".".join(map(str, info["sdk"])))
+    pin = ".".join(map(str, info["sdk"]))
+    game_admission.require_sdk(pin)
+    if info["kind"] != "game":
+        raise ValueError("Only ordinary games may be uploaded")
+    required = [(INTERFACES[name], v[0] << 8 | v[1])
+                for name, (v, needed) in info["interfaces"].items() if needed]
+    for segment in info["segments"]:
+        if segment["arch"] != "wasm":
+            game_admission.check(pin, segment["abi"], info["min_os"], info["os_floor"], required)
     return info
 
 
@@ -62,7 +66,7 @@ def main():
     if source.is_dir():
         if not (source / "game.json").is_file():
             parser.error("expected a directory containing game.json")
-        require_current_upload_sdk(metadata(source).get("sdk"))
+        game_admission.require_sdk(metadata(source).get("sdk"))
         source = Game.open(source).build()
     if source.suffix != ".arc" or not source.is_file():
         parser.error("expected a .arc file")
