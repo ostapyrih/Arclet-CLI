@@ -45,6 +45,22 @@ class CommandTest(unittest.TestCase):
             exchange.assert_called_once_with({})
             self.assertEqual(json.loads(path.read_text()), json.loads(original))
 
+    def test_bundle_and_build_use_the_sdk(self):
+        from io import StringIO
+        manager = Mock()
+        made = manager.bundle.export.return_value
+        made.summary.return_value = dict(id="demo", version="1.0.0", sdk="0.2.1", files=2, bytes=9, source_digest="ab")
+        with patch.dict(sys.modules, {"arclet_sdk": manager, "arclet_compat": Mock()}):
+            with patch.object(sys, "argv", ["arclet", "bundle", "demo"]), patch("sys.stdout", StringIO()) as out:
+                dispatch()
+            self.assertIn("source_digest ab", out.getvalue())
+            made.write.assert_called_once_with(Path("demo/build"))
+            with patch.object(sys, "argv", ["arclet", "build", "x/demo.arcb", "--target", "esp32s3"]), \
+                    patch("sys.stdout", StringIO()):
+                dispatch()
+            manager.bundle.load.return_value.build.assert_called_once_with(Path("x").resolve(), target="esp32s3")
+            manager.Project.open.assert_not_called()
+
     def test_no_implicit_gui(self):
         with patch.dict(sys.modules, {"arclet_studio": None}), \
                 patch.object(sys, "argv", ["arclet", "run", "--profiles"]):

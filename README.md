@@ -39,6 +39,11 @@ before building. Output: `jumper/build/jumper.arc`. Source and settings live in
 `game.json` and the game files. Projects without an `"sdk"` field need one added.
 Never commit keys or build output.
 
+`arclet bundle jumper` writes `jumper/build/jumper-0.1.0.arcb`, the source package that
+will replace `.arc` as the publishing input. `arclet build FILE.arcb --target esp32s3`
+builds one target from that package alone. `upload` moves to `.arcb` together with
+Arclet Network; until then it takes the built `.arc`.
+
 ## Reproducible setup
 
 An existing game can select the exact SDK from its manifest. From that game's

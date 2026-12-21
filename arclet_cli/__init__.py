@@ -52,13 +52,13 @@ def dispatch():
     studio = {"sim", "run", "online", "usb", "serve"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
     parser.add_argument("--version", action="version", version="%(prog)s 0.2.2")
-    parser.add_argument("command", choices=["sdk", "new", "build", "inspect", *sorted(studio), *commands])
+    parser.add_argument("command", choices=["sdk", "new", "build", "bundle", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     cmd, extra = args.command, args.args
     if cmd == "sdk":
         return manage(extra)
-    if cmd in ("new", "build"):
+    if cmd in ("new", "build", "bundle"):
         import arclet_sdk as sdk
     if cmd == "new":
         p = argparse.ArgumentParser(prog="arclet new")
@@ -74,13 +74,29 @@ def dispatch():
                                  starter=opts.starter or "template").path)
     elif cmd == "build":
         p = argparse.ArgumentParser(prog="arclet build")
-        p.add_argument("directory", nargs="?", default=".")
+        p.add_argument("source", nargs="?", type=Path, default=".", help="project directory or .arcb source package")
         p.add_argument("--out", type=Path, help="directory for .arc packages")
+        p.add_argument("--target", help="build one architecture, e.g. esp32s3 (default: all)")
         opts = p.parse_args(extra)
         from arclet_compat import inspect, summary
-        package = sdk.Project.open(opts.directory).build(output=opts.out, report=True)
+        if opts.source.suffix == ".arcb":
+            from arclet_sdk import bundle
+            package = bundle.load(opts.source).build(opts.out or opts.source.resolve().parent, target=opts.target)
+        else:
+            package = sdk.Project.open(opts.source).build(output=opts.out, report=True, target=opts.target)
         print(summary(inspect(package)))
         print(package)
+    elif cmd == "bundle":
+        p = argparse.ArgumentParser(prog="arclet bundle", description="Package the game's sources as one .arcb")
+        p.add_argument("directory", nargs="?", type=Path, default=".")
+        p.add_argument("--out", type=Path, help="directory for the .arcb (default: build in the project)")
+        opts = p.parse_args(extra)
+        from arclet_sdk import bundle
+        source = bundle.export(opts.directory)
+        info = source.summary()
+        print(f"{info['id']} {info['version']}, SDK {info['sdk']}, {info['files']} files, {info['bytes']} bytes")
+        print("source_digest", info["source_digest"])
+        print(source.write(opts.out or opts.directory / "build"))
     elif cmd == "inspect":
         from arclet_compat import inspect, summary
         p = argparse.ArgumentParser(prog="arclet inspect", description="Read compatibility from the .arc build itself")
