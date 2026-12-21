@@ -8,7 +8,7 @@ from .developer_cli import NoRedirect
 
 FIELDS = ('sessions', 'server', 'achievements', 'requires', 'uses', 'interfaces', 'canvas',
           'display', 'net', 'ram', 'ram_wanted', 'version', 'min_system', 'author',
-          'genre', 'license', 'source_url', 'per_arch_download', 'type')
+          'genre', 'license', 'source_url', 'type')
 TEXT = ('name', 'description')
 IMAGE = re.compile(r'[a-f0-9]{128}\.(png|jpeg)')
 LIMIT = 1 << 20
