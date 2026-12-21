@@ -1,4 +1,4 @@
-"""Browser sign-in for private Arclet build uploads."""
+"""Browser sign-in for Arclet Network."""
 
 import argparse
 import hashlib
@@ -42,7 +42,12 @@ def post(base, path, body, content="application/json", **headers):
     req = request.Request(base + path, data=body, headers={
         "Content-Type": content, "User-Agent": USER_AGENT, **headers,
     })
-    return request.build_opener(NoRedirect).open(req, timeout=100 if content in ("application/octet-stream", "application/vnd.arclet.build+achievement-declarations") else 15)
+    return request.build_opener(NoRedirect).open(req, timeout=100 if content == "application/vnd.arclet.source" else 15)
+
+
+def get(base, path, **headers):
+    return request.build_opener(NoRedirect).open(
+        request.Request(base + path, headers={"User-Agent": USER_AGENT, **headers}), timeout=15)
 
 
 class CredentialStore:

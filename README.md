@@ -67,33 +67,25 @@ SDK manager for `arclet sim . --frames 90`, `arclet run --profiles`,
 the Core's usb extra; `arclet run --devices`, `arclet run . --port PORT`
 and `arclet usb --help` use the same native adapters as Studio.
 
-`arclet login`, `logout`, `services . [--watch]` and `upload build/jumper.arc`
-are explicit Network operations. New uploads require compatibility metadata
-from an SDK that writes it. Run `arclet inspect build/jumper.arc --require` to
-check before signing in, or add `--json` for automation. To upload older
-projects, rebuild against the new pinned SDK; existing local archives still
-work. Build, simulation and launch never implicitly
-sync a store draft. Firmware administration, Java ME conversion and OS tests
-remain in [Arclet](https://github.com/ostapyrih/Arclet).
-
-### Release-bound achievement presentation
-
-For games using achievements, sync the project with `arclet services .`.
-Create the declarations with the **source checkout** helper, not by modifying
-your pinned SDK archive. Keep the exact game.json used to build the package.
-For a release upload, use a CLI logged in to the intended Network origin:
+## Publish
 
 ```sh
-python3 "$SDK_SOURCE/tools/achievement-declarations.py" game.json build/jumper.arc build/jumper.achievements.json
-arclet upload build/jumper.arc --achievement-declarations build/jumper.achievements.json --network "$NETWORK"
+arclet login
+arclet upload .            # or an .arcb made by arclet bundle or Studio
 ```
 
-Replace jumper with your own package name. Pass the declarations on the
-first upload of a new binary; they cannot be retrofitted to an existing hash.
-The owner can edit presentation in Services and publish it separately only
-after the exact build is reviewed and released. For testing always pass
-`--network` explicitly to login, services and upload with your isolated
-Development URL. Publication is disabled there.
+`upload` sends the game's sources, never a finished `.arc`. Arclet Network builds them for
+every console and the command waits for the result of each target; `--no-wait` returns at
+once. Sending the same sources again changes nothing and shows the current state. Changed
+sources need a higher `version` in `game.json`. `--rebuild` repeats failed targets.
+
+Then test the private build and submit it for review in the Developer Console.
+`arclet build` still makes a local `.arc` for the simulator, USB and offline work.
+
+`login`, `logout`, `services . [--watch]` and `upload` are the explicit Network
+operations. Build, simulation and launch never sync a store draft. Firmware
+administration, Java ME conversion and OS tests remain in
+[Arclet](https://github.com/ostapyrih/Arclet).
 
 ## Offline integration check
 
