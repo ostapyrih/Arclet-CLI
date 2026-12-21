@@ -29,7 +29,7 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.1 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.2.2 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.2.0 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
 SDK Manager v0.2.0 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
@@ -205,3 +205,7 @@ The same setting is available in Developer Console → Services. Access is off
 by default and is isolated by project, service and environment. The JSON is
 applied only by an authenticated owner running the explicit command; a game
 build cannot enable the service. Collection rules are managed separately.
+
+## Studio service checks
+
+CLI 0.2.2 adds `arclet serve --stdio`. Install Studio Core 0.2.3 in the same Python environment and install game SDK 0.2.1 explicitly for the six [Local service scenarios](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
