@@ -61,7 +61,7 @@ class Version(argparse.Action):
 
 
 def dispatch():
-    commands = {"login": "developer_cli", "logout": "developer_cli",
+    commands = {"login": "developer_cli", "logout": "developer_cli", "projects": "projects",
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb", "serve", "mcp"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)

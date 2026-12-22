@@ -118,7 +118,7 @@ def main():
     except urllib.error.HTTPError as error:
         detail = error.read(512).decode("utf-8", errors="replace").strip()
         if error.code == 404:
-            detail = f"create the '{game}' project in the developer console first"
+            detail = f"this account has no '{game}' project; run arclet projects create ."
         raise SystemExit(f"arclet upload: HTTP {error.code}: {detail}") from None
     except (urllib.error.URLError, KeyError, ValueError) as error:
         raise SystemExit(f"arclet upload: {error}") from None

@@ -73,6 +73,7 @@ and `arclet usb --help` use the same native adapters as Studio.
 
 ```sh
 arclet login
+arclet projects create .   # once per game: takes the ID and texts from game.json
 arclet upload .            # or an .arcb made by arclet bundle or Studio
 ```
 
@@ -92,7 +93,10 @@ arclet upload . --submit
 built. A reviewer still approves and publishes the game in the Developer Console.
 `arclet build` still makes a local `.arc` for the simulator, USB and offline work.
 
-`login`, `logout`, `services . [--watch]` and `upload` are the explicit Network
+`arclet projects` lists the projects of your Arclet ID and `arclet projects show .` prints the
+builds and reviews of this game.
+
+`login`, `logout`, `projects`, `services . [--watch]` and `upload` are the explicit Network
 operations. Build, simulation and launch never sync a store draft. Firmware
 administration, Java ME conversion and OS tests remain in
 [Arclet](https://github.com/ostapyrih/Arclet).
