@@ -29,9 +29,9 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.6 defaults new projects, and `arclet sdk install` outside a project,
-to game SDK 0.2.1 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
-SDK Manager v0.2.1 or newer. Existing
+CLI v0.2.7 defaults new projects, and `arclet sdk install` outside a project,
+to game SDK 0.2.2 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
+SDK Manager v0.2.2 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
@@ -148,7 +148,7 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
 
-Arclet Network accepts games pinned to SDK 0.2.1. Update an older project's pin before
+Arclet Network accepts games pinned to SDK 0.2.1 or 0.2.2. Update an older project's pin before
 uploading it.
 Remove the obsolete services.storage flag before syncing an old project.
 The prepinned CLI does not send that field and requires the matching Network
@@ -210,4 +210,4 @@ build cannot enable the service. Collection rules are managed separately.
 
 ## Studio service checks
 
-CLI 0.2.2 adds `arclet serve --stdio`. Install Studio Core 0.2.3 in the same Python environment and install game SDK 0.2.1 explicitly for the six [Local service scenarios](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
+CLI 0.2.2 adds `arclet serve --stdio`. Install Studio Core 0.2.3 in the same Python environment and install game SDK 0.2.2 explicitly for the six [Local service scenarios](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
