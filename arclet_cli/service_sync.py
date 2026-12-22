@@ -10,7 +10,7 @@ import tempfile
 import time
 from urllib import error, request
 
-from .project_sync import reconcile, transfer_body
+from .project_sync import Images, differences, reconcile, side, sides, transfer_body
 from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin
 
 KEYS = ("matches", "runtime", "awards")
@@ -52,10 +52,8 @@ def merge(local, remote, previous, prefer=None):
             value = a
         elif a == old:
             value = b
-        elif prefer:
-            value = a if prefer == 'local' else b
         else:
-            raise ValueError(f"conflict on services.{key}; run arclet services with --prefer local or --prefer remote")
+            value = a if side(prefer, 'services.' + key) == 'local' else b
         if value is not None:
             combined[key] = value
     return combined
@@ -95,12 +93,13 @@ class Project:
         result['services'] = flags(result['services'], remote=True)
         return result
 
-    def sync(self, prefer=None, *, validate=None):
+    def read(self):
+        """game.json, what both sides agreed on last, and what the server holds now."""
         raw = self.path.read_bytes()
         meta = json.loads(raw)
         if meta.get('id') != self.game or self.path.is_symlink():
             raise ValueError('project changed or symlinked; reopen Studio')
-        local = flags(meta.get('services', {}))
+        flags(meta.get('services', {}))
         state = json.loads(self.state.read_bytes()) if self.state.exists() else {}
         checkpoint = state.get('services', state)
         # Keep unrelated merge baselines from older generated checkpoints.
@@ -109,9 +108,29 @@ class Project:
             checkpoint = {k:v for k,v in checkpoint.items() if k != 'storage'}
         previous = flags(checkpoint)
         snapshot = self.exchange({})
-        remote = snapshot['services']
         if 'manifest' not in snapshot or 'listing' not in snapshot:
             raise ValueError('Arclet Network needs the project sync update')
+        return raw, meta, state, previous, snapshot
+
+    def compare(self):
+        """What `sync` would change on either side. Nothing is written."""
+        _, meta, state, previous, snapshot = self.read()
+        local, remote, _ = sides(Images(self), meta, snapshot)
+        rows = differences(local, remote, state.get('draft'))
+        here, there = flags(meta.get('services', {})), snapshot['services']
+        defaults = {k: v for k, v in inferred(meta).items() if k not in there and k not in previous}
+        here = {**defaults, **here}
+        for key in KEYS:
+            a, b, old = here.get(key), there.get(key), previous.get(key)
+            if a is None:  # a flag absent here was removed, or was never known here
+                a = False if old is not None else b
+            rows += differences(a, b, old, 'services.' + key)
+        return rows
+
+    def sync(self, prefer=None, *, validate=None):
+        raw, meta, state, previous, snapshot = self.read()
+        local = flags(meta.get('services', {}))
+        remote = snapshot['services']
         result, draft, patch = reconcile(self, meta, snapshot, state.get('draft'), prefer)
         defaults = {k: v for k, v in inferred(result).items() if k not in remote and k not in previous}
         combined = merge({**defaults, **local}, remote, previous, prefer)
@@ -169,8 +188,15 @@ def main():
     parser.add_argument('--network', default=os.getenv('ARCLET_NETWORK', DEFAULT_NETWORK))
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--prefer', choices=['local', 'remote'])
+    parser.add_argument('--compare', action='store_true', help='only show what a sync would change')
     args = parser.parse_args()
     project = connected_project(args.directory, args.network)
+    if args.compare:
+        for row in project.compare():
+            values = '' if row['field'].startswith('media.') else (
+                f": {json.dumps(row['local'], ensure_ascii=False)} here, {json.dumps(row['remote'], ensure_ascii=False)} on the server")
+            print(f"{row['change']:8}  {row['field']}{values}")
+        return
     print(json.dumps(project.sync(args.prefer)))
     if args.watch:
         project.watch()

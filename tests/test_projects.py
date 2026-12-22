@@ -68,7 +68,7 @@ class Projects(TestCase):
         self.root = Path(folder.name)
 
     def project(self, game):
-        return dict(game=game, title="", title_en=game.title(), uploads=[
+        return dict(game=game, owned=True, title="", title_en=game.title(), uploads=[
             dict(version=65538, targets=[dict(target="esp32", status="built")])],
             submissions=[dict(listing_only=False, status="changes", comment="Add a screenshot")])
 
@@ -93,6 +93,15 @@ class Projects(TestCase):
         shown = self.run_cli("show", str(self.root))
         self.assertIn("1.0.2: esp32 built", shown)
         self.assertIn("changes requested: Add a screenshot", shown)
+
+    def test_link(self):
+        self.mine["orchard"] = {}
+        self.assertIn("Linked to orchard", self.run_cli("link", str(self.root), "--to", "orchard"))
+        meta = json.loads((self.root / "game.json").read_text(encoding="utf-8"))
+        self.assertEqual((meta["id"], meta["name"]["uk"], meta["version"]), ("orchard", "Сад", "1.0.2"))
+        with self.assertRaisesRegex(SystemExit, "404"):
+            self.run_cli("link", str(self.root), "--to", "nobody")
+        self.assertEqual(json.loads((self.root / "game.json").read_text(encoding="utf-8"))["id"], "garden")
 
     def test_refusals(self):
         with self.assertRaisesRegex(SystemExit, "409: This Game ID is already taken"):

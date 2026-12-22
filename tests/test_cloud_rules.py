@@ -12,7 +12,7 @@ class RulesCLI(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.rules = Path(folder.name) / "rules.json"
-        self.rules.write_text('{"version":1,"read":"signedIn","update":"isServer"}')
+        self.rules.write_text('{"version":1,"read":"signedIn","update":"isOwner"}')
         self.args = ["--project","test-game","--env","testers","--collection","shared-score",
                      "--file",str(self.rules),"--scope","shared"]
         self.initial = {"game":"test-game","environment":"testers","collections":[]}
@@ -23,7 +23,7 @@ class RulesCLI(unittest.TestCase):
             self.assertEqual(cloud_rules.main(["preview",*self.args]),0)
         self.assertEqual([x.args[3]["action"] for x in rpc.call_args_list],["status","validate-rules"])
         self.assertEqual(rpc.call_args.args[3]["rulesRevision"],0)
-        self.assertEqual(json.loads(rpc.call_args.args[4])["update"],"isServer")
+        self.assertEqual(json.loads(rpc.call_args.args[4])["update"],"isOwner")
 
     def test_files_kind_sent_for_preview_and_lookup(self):
         with patch.object(cloud_rules,"CredentialStore") as store, patch.object(cloud_rules,"rpc",return_value=dict(self.initial,kind="files")) as rpc:

@@ -74,6 +74,7 @@ and `arclet usb --help` use the same native adapters as Studio.
 ```sh
 arclet login
 arclet projects create .   # once per game: takes the ID and texts from game.json
+arclet projects link . --to my-game  # or tie this folder to a project you already have
 arclet upload .            # or an .arcb made by arclet bundle or Studio
 ```
 
@@ -85,6 +86,7 @@ sources need a higher `version` in `game.json`. `--rebuild` repeats failed targe
 Then test the private build and send it to review:
 
 ```sh
+arclet services . --compare  # what a sync would send, take or has in conflict; changes nothing
 arclet services .          # category, texts, icon, cover and screenshots from game.json
 arclet upload . --submit
 ```

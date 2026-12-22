@@ -14,7 +14,27 @@ IMAGE = re.compile(r'[a-f0-9]{128}\.(png|jpeg)')
 LIMIT = 1 << 20
 
 
-def combine(local, remote, old, prefer=None, field='game.json'):
+def side(prefer, field):
+    """`prefer` is one side for every conflict, or a side for each named field."""
+    chosen = prefer.get(field) if isinstance(prefer, dict) else prefer
+    if chosen in ('local', 'remote'):
+        return chosen
+    raise ValueError(f'conflict on {field}; see arclet services --compare, then use --prefer local or --prefer remote')
+
+
+def differences(local, remote, old, field=''):
+    """What a sync would do with each field: `send` it, `take` it, or ask about a `conflict`."""
+    if local == remote:
+        return []
+    if isinstance(local, dict) and isinstance(remote, dict) and (old is None or isinstance(old, dict)):
+        old = old or {}
+        return [row for key in sorted(local.keys() | remote.keys())
+                for row in differences(local.get(key), remote.get(key), old.get(key), f'{field}.{key}'.lstrip('.'))]
+    kind = 'send' if remote == old else 'take' if local == old else 'conflict'
+    return [dict(field=field, change=kind, local=local, remote=remote)]
+
+
+def combine(local, remote, old, prefer=None, field=''):
     if local == remote or remote == old:
         return local
     if local == old:
@@ -23,13 +43,11 @@ def combine(local, remote, old, prefer=None, field='game.json'):
         old = old or {}
         result = {}
         for key in sorted(local.keys() | remote.keys() | old.keys()):
-            v = combine(local.get(key), remote.get(key), old.get(key), prefer, field+'.'+key)
+            v = combine(local.get(key), remote.get(key), old.get(key), prefer, f'{field}.{key}'.lstrip('.'))
             if v is not None:
                 result[key] = v
         return result
-    if prefer:
-        return local if prefer == 'local' else remote
-    raise ValueError(f'conflict on {field}; compare drafts and use --prefer local or --prefer remote')
+    return local if side(prefer, field) == 'local' else remote
 
 
 def image_key(blob):
@@ -127,8 +145,8 @@ def media(assets):
     return values
 
 
-def reconcile(project, meta, snapshot, previous, prefer):
-    images = Images(project)
+def sides(images, meta, snapshot):
+    """The project here and on the server in the same shape."""
     game = {k:meta[k] for k in FIELDS if k in meta}
     listing = snapshot['listing']
     assets = listing['assets']
@@ -146,6 +164,13 @@ def reconcile(project, meta, snapshot, previous, prefer):
     remote = dict(manifest=snapshot['manifest'], text=texts(listing), media=media(assets))
     if unsupported and remote['media'].get('cover'):
         raise ValueError('convert the local cover to PNG or JPEG before syncing the Store cover')
+    return local, remote, unsupported
+
+
+def reconcile(project, meta, snapshot, previous, prefer):
+    images = Images(project)
+    local, remote, unsupported = sides(images, meta, snapshot)
+    assets = snapshot['listing']['assets']
     merged = combine(local,remote,previous,prefer)
     result = dict(meta)
     for k in FIELDS:

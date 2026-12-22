@@ -1,4 +1,4 @@
-"""Projects of your Arclet ID: list them, create one from game.json, see its state."""
+"""Projects of your Arclet ID: list them, create one from game.json, link a game to one, see its state."""
 import argparse
 import json
 from pathlib import Path
@@ -45,6 +45,17 @@ def create(base, token, root):
         return response.status == 201, json.loads(response.read(8 << 20))
 
 
+def link(root, game):
+    """Make the game in `root` the one of an existing project: the Game ID is what ties them."""
+    import arclet_sdk as sdk
+    from .service_sync import replace
+    path = Path(root).resolve() / "game.json"
+    raw = path.read_bytes()
+    meta = json.loads(raw)
+    if meta.get("id") != sdk.game_id(game):
+        replace(path, (json.dumps({**meta, "id": game}, ensure_ascii=False, indent=2) + "\n").encode(), raw)
+
+
 def version(number):
     return f"{number >> 16}.{number >> 8 & 255}.{number & 255}"
 
@@ -64,10 +75,13 @@ def show(project):
 
 def main():
     parser = argparse.ArgumentParser(prog="arclet projects", description=__doc__)
-    parser.add_argument("action", nargs="?", choices=["list", "create", "show"], default="list")
+    parser.add_argument("action", nargs="?", choices=["list", "create", "link", "show"], default="list")
     parser.add_argument("directory", nargs="?", type=Path, default=".", help="project directory (default: this one)")
+    parser.add_argument("--to", metavar="GAME_ID", help="link: the project this game becomes")
     parser.add_argument("--network", default=DEFAULT_NETWORK, help="Arclet Network base URL")
     args = parser.parse_args()
+    if (args.action == "link") != (args.to is not None):
+        parser.error("arclet projects link . --to GAME_ID")
     base = origin(args.network)
     token = CredentialStore(base).read()
     if not token:
@@ -84,6 +98,12 @@ def main():
             new, data = create(base, token, args.directory)
             print(("Created " if new else "Already yours: ") + data["project"]["game"])
             print(f"{base}/developer/games/{data['project']['game']}/")
+        elif args.action == "link":
+            project = fetch(base, token, args.to)["project"]
+            if not project["owned"]:
+                raise ValueError("you are a tester of this game; only its author can link it")
+            link(args.directory, args.to)
+            print(f"Linked to {args.to}. See the differences with arclet services . --compare")
         else:
             show(fetch(base, token, details(args.directory)["game"])["project"])
     except urllib.error.HTTPError as error:
