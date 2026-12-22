@@ -54,15 +54,22 @@ class CredentialStore:
     def __init__(self, base):
         self.account = hashlib.sha256(base.encode()).hexdigest()
         self.mac = sys.platform == "darwin"
+        self.windows = sys.platform == "win32"
         tool = shutil.which("secret-tool") if sys.platform.startswith("linux") else None
-        if self.mac:
+        if self.windows:
+            self.target = "Arclet SDK:" + self.account
+        elif self.mac:
             self.args = ["/usr/bin/security"]
         elif tool:
             self.args = [tool]
         else:
-            raise ValueError("browser login requires macOS Keychain or Linux Secret Service (secret-tool)")
+            raise ValueError("browser login on Linux requires Secret Service (secret-tool)")
 
     def read(self):
+        if self.windows:
+            from . import wincred
+            token = wincred.read(self.target)
+            return token if TOKEN.fullmatch(token) else None
         args = (["find-generic-password", "-s", "Arclet SDK", "-a", self.account, "-w"]
                 if self.mac else ["lookup", "service", "arclet-sdk", "origin", self.account])
         result = subprocess.run(self.args + args, capture_output=True, text=True)
@@ -72,6 +79,10 @@ class CredentialStore:
     def save(self, token):
         if not TOKEN.fullmatch(token):
             raise ValueError("invalid CLI credential")
+        if self.windows:
+            from . import wincred
+            wincred.save(self.target, token)
+            return
         if self.mac:
             # Feed security via stdin to avoid putting the token in process arguments.
             args = ["-i"]
@@ -84,6 +95,10 @@ class CredentialStore:
             raise ValueError("could not save the CLI credential in the system keyring")
 
     def delete(self):
+        if self.windows:
+            from . import wincred
+            wincred.delete(self.target)
+            return
         args = (["delete-generic-password", "-s", "Arclet SDK", "-a", self.account]
                 if self.mac else ["clear", "service", "arclet-sdk", "origin", self.account])
         subprocess.run(self.args + args, capture_output=True)
@@ -96,7 +111,26 @@ def revoke(base, token):
         pass
 
 
-def login(base, store):
+def show(url, code):
+    print(f"Open {url} and enter this code: {code}", flush=True)
+    webbrowser.open(url)
+
+
+def logout(base, store):
+    token = store.read()
+    if token:
+        try:
+            revoke(base, token)
+        except error.HTTPError as exc:
+            if exc.code != 401:  # already expired or revoked on the website
+                raise
+        store.delete()
+
+
+def login(base, store, show=show, pause=time.sleep):
+    """Sign in with a code the user confirms on the website; return the account's nick.
+
+    Studio passes its own show and a pause that raises when the user gives up."""
     previous = store.read()
     with post(base, CLI_PATH + "/start", b"{}") as response:
         info = json.load(response)
@@ -106,10 +140,9 @@ def login(base, store):
     deadline = time.monotonic() + info["expires_in"]
     interval = max(5, info["interval"])
     url = base + "/developer/cli/"
-    print(f"Open {url} and enter this code: {info['code'].upper()}", flush=True)
-    webbrowser.open(url)
+    show(url, info["code"].upper())
     while time.monotonic() + interval < deadline:
-        time.sleep(interval)
+        pause(interval)
         try:
             with post(base, CLI_PATH + "/poll", json.dumps({"ticket": ticket}).encode()) as response:
                 if response.status == 202:
@@ -135,9 +168,8 @@ def login(base, store):
                 revoke(base, previous)
             except error.URLError:
                 print(f"Manage the previous login at {url}", file=sys.stderr)
-        print(f"Signed in as {account}.")
-        return
-    raise ValueError("sign-in expired; run arclet login again")
+        return account
+    raise ValueError("sign-in expired; sign in again")
 
 
 def main():
@@ -149,12 +181,9 @@ def main():
         base = origin(args.network)
         store = CredentialStore(base)
         if args.action == "login":
-            login(base, store)
+            print(f"Signed in as {login(base, store)}.")
             return
-        token = store.read()
-        if token:
-            revoke(base, token)
-            store.delete()
+        logout(base, store)
         print("Signed out.")
     except error.HTTPError as exc:
         raise SystemExit(f"arclet {args.action}: HTTP {exc.code}: {exc.read(256).decode(errors='replace').strip()}") from None
