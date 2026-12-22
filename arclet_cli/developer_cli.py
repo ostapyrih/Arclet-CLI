@@ -45,6 +45,15 @@ def post(base, path, body, content="application/json", **headers):
     return request.build_opener(NoRedirect).open(req, timeout=100 if content == "application/vnd.arclet.source" else 15)
 
 
+def send(base, path, method, data=None, **headers):
+    """One request with an optional JSON body."""
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    return request.build_opener(NoRedirect).open(request.Request(
+        base + path, method=method, data=None if data is None else json.dumps(data).encode(),
+        headers={"User-Agent": USER_AGENT, **headers}), timeout=15)
+
+
 def get(base, path, **headers):
     return request.build_opener(NoRedirect).open(
         request.Request(base + path, headers={"User-Agent": USER_AGENT, **headers}), timeout=15)
