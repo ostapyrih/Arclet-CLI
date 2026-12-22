@@ -16,14 +16,7 @@ from .developer_cli import CredentialStore, DEFAULT_NETWORK, origin
 KEYS = ("matches", "runtime", "awards")
 
 
-def flags(value, *, remote=False):
-    # Old local manifests may contain a cloud hint. Leave it on disk only.
-    if isinstance(value, dict):
-        value = {k:v for k,v in value.items() if k != 'cloud'}
-    if isinstance(value, dict) and 'storage' in value:
-        if remote:
-            raise ValueError("Arclet Network has not retired the Game Records draft flag yet")
-        raise ValueError("Game Records are retired; remove services.storage from game.json")
+def flags(value):
     if not isinstance(value, dict) or any(k not in KEYS or type(v) is not bool for k, v in value.items()):
         raise ValueError("services must contain only boolean flags: " + ", ".join(KEYS))
     return value
@@ -90,7 +83,7 @@ class Project:
                               headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.token})
         body = transfer_body(req, 5, self.on_exchange)
         result = json.loads(body)
-        result['services'] = flags(result['services'], remote=True)
+        result['services'] = flags(result['services'])
         return result
 
     def read(self):
@@ -101,15 +94,8 @@ class Project:
             raise ValueError('project changed or symlinked; reopen Studio')
         flags(meta.get('services', {}))
         state = json.loads(self.state.read_bytes()) if self.state.exists() else {}
-        checkpoint = state.get('services', state)
-        # Keep unrelated merge baselines from older generated checkpoints.
-        # Neither manifest validation nor API transport accepts storage.
-        if isinstance(checkpoint, dict):
-            checkpoint = {k:v for k,v in checkpoint.items() if k != 'storage'}
-        previous = flags(checkpoint)
+        previous = {k: v for k, v in state.get('services', {}).items() if k in KEYS}
         snapshot = self.exchange({})
-        if 'manifest' not in snapshot or 'listing' not in snapshot:
-            raise ValueError('Arclet Network needs the project sync update')
         return raw, meta, state, previous, snapshot
 
     def compare(self):

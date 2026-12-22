@@ -1,4 +1,4 @@
-"""Retired service flags leave the project instead of being synced."""
+"""Service flags of a project and its draft on Arclet Network."""
 import json
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -10,11 +10,11 @@ from arclet_cli.project_sync import Images
 from arclet_cli.service_sync import Project, flags
 
 
-class RetiredFlags(TestCase):
-    def test_retired_flag_never_syncs(self):
-        for opts, expected in (({}, "remove services.storage"), ({"remote": True}, "has not retired")):
-            with self.assertRaisesRegex(ValueError, expected):
-                flags({"storage": False}, **opts)
+class Flags(TestCase):
+    def test_only_known_flags_sync(self):
+        for wrong in ({"storage": False}, {"cloud": True}, {"matches": 1}, []):
+            with self.assertRaisesRegex(ValueError, "only boolean flags"):
+                flags(wrong)
         with TemporaryDirectory() as d:
             folder=Path(d)
             p=object.__new__(Project)
