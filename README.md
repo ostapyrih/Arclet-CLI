@@ -30,7 +30,7 @@ arclet build jumper
 ```
 
 CLI v0.2.8 defaults new projects, and `arclet sdk install` outside a project,
-to game SDK 0.2.2 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
+to game SDK 0.2.3 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
 SDK Manager v0.2.3 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
@@ -151,7 +151,7 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
 
-Arclet Network accepts games pinned to SDK 0.2.1 or 0.2.2. Update an older project's pin before
+Arclet Network accepts games pinned to SDK 0.2.1, 0.2.2 or 0.2.3. Update an older project's pin before
 uploading it.
 Remove the obsolete services.storage flag before syncing an old project.
 The prepinned CLI does not send that field and requires the matching Network
