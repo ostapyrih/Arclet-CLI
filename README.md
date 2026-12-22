@@ -29,9 +29,9 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.12 defaults new projects, and `arclet sdk install` outside a project,
-to game SDK 0.2.7 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
-SDK Manager v0.2.7 or newer. Existing
+CLI v0.2.13 defaults new projects, and `arclet sdk install` outside a project,
+to game SDK 0.2.8 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
+SDK Manager v0.2.8 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
@@ -157,7 +157,7 @@ game.json SDK pin. A build never selects a different SDK or fetches anything.
 [MIT](LICENSE). Includes the original SDK's developer tools from
 [Arclet de28d31](https://github.com/ostapyrih/Arclet/tree/de28d31aa0ac79bb64db90d1bc6cc7ef8fac8d29/sdk/tools).
 
-Arclet Network accepts games pinned to SDK 0.2.7. Update an older project's pin before uploading it.
+Arclet Network accepts games pinned to SDK 0.2.8. Update an older project's pin before uploading it.
 
 ### Cloud Data rules
 

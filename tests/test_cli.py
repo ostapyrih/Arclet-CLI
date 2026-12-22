@@ -57,7 +57,7 @@ class CommandTest(unittest.TestCase):
         from io import StringIO
         manager = Mock()
         made = manager.bundle.export.return_value
-        made.summary.return_value = dict(id="demo", version="1.0.0", sdk="0.2.7", files=2, bytes=9, source_digest="ab")
+        made.summary.return_value = dict(id="demo", version="1.0.0", sdk="0.2.8", files=2, bytes=9, source_digest="ab")
         with patch.dict(sys.modules, {"arclet_sdk": manager, "arclet_compat": Mock()}):
             with patch.object(sys, "argv", ["arclet", "bundle", "demo"]), patch("sys.stdout", StringIO()) as out:
                 dispatch()
@@ -82,7 +82,7 @@ class NewProjectPinTest(unittest.TestCase):
         manager.install_published.return_value = Path("/some/sdk")
         manager.metadata.return_value = {"sdk": "0.1.0"}
         for project_present, argv, expected in (
-            (False, ["install"], "0.2.7"),
+            (False, ["install"], "0.2.8"),
             (True, ["install"], "0.1.0"),
             (True, ["install", NEW_PROJECT_SDK], NEW_PROJECT_SDK),
         ):
@@ -104,7 +104,7 @@ class NewProjectPinTest(unittest.TestCase):
 
     def test_new_uses_its_cli_default_or_the_exact_explicit_pin(self):
         manager = Mock(DEFAULT_VERSION="0.1.0")
-        for options, expected in (([], "0.2.7"), (["--sdk", "0.1.0"], "0.1.0")):
+        for options, expected in (([], "0.2.8"), (["--sdk", "0.1.0"], "0.1.0")):
             with self.subTest(options=options), patch.dict(sys.modules, {"arclet_sdk": manager}), \
                     patch.object(sys, "argv", ["arclet", "new", "example", *options]), patch("builtins.print"):
                 dispatch()
