@@ -4,6 +4,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
+from arclet_cli.developer_cli import USER_AGENT
+from arclet_cli.project_sync import Images
 from arclet_cli.service_sync import Project, flags
 
 
@@ -25,3 +27,19 @@ class RetiredFlags(TestCase):
                 self.assertEqual(request.call_args.args[0], {"revision":3,"services":{"matches":False}})
             self.assertNotIn("storage",p.path.read_text())
             self.assertNotIn("storage",p.state.read_text())
+
+    def test_requests_name_the_cli(self):
+        # Cloudflare in front of Arclet Network answers 403 to Python-urllib.
+        seen = []
+        class Opener:
+            def open(self, req, timeout):
+                seen.append(req.get_header("User-agent"))
+                raise OSError("stop")
+        with patch("arclet_cli.project_sync.request.build_opener", return_value=Opener()):
+            p = object.__new__(Project)
+            p.url, p.token, p.on_exchange = "https://example.test/api/v1/developer/services/demo", "0", None
+            p.path = Path("game.json")
+            for call in (lambda: p.exchange({}), lambda: Images(p).transfer("icon", b"x")):
+                with self.assertRaisesRegex(OSError, "stop"):
+                    call()
+        self.assertEqual(seen, [USER_AGENT] * 2)

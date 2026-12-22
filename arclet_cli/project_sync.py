@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from urllib import error, request
 
-from .developer_cli import NoRedirect
+from .developer_cli import NoRedirect, USER_AGENT
 
 FIELDS = ('sessions', 'server', 'achievements', 'requires', 'uses', 'interfaces', 'canvas',
           'display', 'net', 'ram', 'ram_wanted', 'version', 'min_system', 'author',
@@ -44,6 +44,8 @@ def image_key(blob):
 
 def transfer_body(req, timeout, on_exchange, limit=-1):
     """Report only body sizes and HTTP status to Studio, including asset requests."""
+    # The proxy in front of Arclet Network refuses Python's default name.
+    req.add_header("User-Agent", USER_AGENT)
     sent = len(req.data or b"")
     try:
         with request.build_opener(NoRedirect).open(req, timeout=timeout) as response:
