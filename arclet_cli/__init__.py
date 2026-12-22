@@ -53,12 +53,19 @@ def manage(argv):
     print(path, (path / "SHA256").read_text().strip())
 
 
+class Version(argparse.Action):
+    """Reads the package data only when asked: a checkout has none."""
+
+    def __call__(self, parser, *_):
+        parser.exit(message=f"{parser.prog} {version('arclet-cli')}\n")
+
+
 def dispatch():
     commands = {"login": "developer_cli", "logout": "developer_cli",
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb", "serve", "mcp"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s " + version("arclet-cli"))
+    parser.add_argument("--version", action=Version, nargs=0, help="show the installed version and exit")
     parser.add_argument("command", choices=["sdk", "new", "build", "bundle", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
