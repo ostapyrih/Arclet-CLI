@@ -62,7 +62,8 @@ def follow(read, release, wait):
         try:
             release = read()
         except urllib.error.HTTPError as error:
-            if error.code < 500:
+            # The upload was accepted, so 404 only means the server is restarting.
+            if error.code < 500 and error.code != 404:
                 raise
         except urllib.error.URLError:
             pass  # the build goes on without this terminal
