@@ -14,6 +14,14 @@ class CommandTest(unittest.TestCase):
             self.assertEqual(dispatch(), 0)
             self.assertEqual(launch.call_args.args[0][-3:], ["arclet_cli.service_sync", ".", "--watch"])
 
+    def test_remove_names_one_version(self):
+        manager = Mock()
+        with patch.dict(sys.modules, {"arclet_sdk": manager}), patch("builtins.print"):
+            manage(["remove", "0.2.1"])
+            with patch("sys.stderr"), self.assertRaises(SystemExit):
+                manage(["remove"])
+        manager.remove.assert_called_once_with("0.2.1")
+
     def test_conflicts_require_a_choice(self):
         with self.assertRaises(ValueError):
             combine("local", "remote", "old")

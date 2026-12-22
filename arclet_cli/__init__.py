@@ -1,5 +1,6 @@
 """Arclet developer commands. Only run/sim/online/USB need the optional Studio Core."""
 import argparse
+from importlib.metadata import version
 import json
 from pathlib import Path
 import subprocess
@@ -23,7 +24,13 @@ def manage(argv):
     install.add_argument("--archive-sha256", help="trusted SHA-256 of the SDK ZIP file")
     install.add_argument("--sha256", help="expected normalized SDK payload SHA-256")
     actions.add_parser("list")
+    remove = actions.add_parser("remove", help="Delete an installed SDK version")
+    remove.add_argument("version")
     args = parser.parse_args(argv)
+    if args.action == "remove":
+        sdk.remove(args.version)
+        print(f"Removed SDK {args.version}. A game pinned to it needs arclet sdk install {args.version}.")
+        return
     if args.action == "list":
         for info in sorted((sdk.home() / "sdks").glob("*/sdk.json")):
             print(info.parent.name, info.parent)
@@ -49,9 +56,9 @@ def manage(argv):
 def dispatch():
     commands = {"login": "developer_cli", "logout": "developer_cli",
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
-    studio = {"sim", "run", "online", "usb", "serve"}
+    studio = {"sim", "run", "online", "usb", "serve", "mcp"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.2.6")
+    parser.add_argument("--version", action="version", version="%(prog)s " + version("arclet-cli"))
     parser.add_argument("command", choices=["sdk", "new", "build", "bundle", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()

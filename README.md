@@ -29,9 +29,9 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.7 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.2.8 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.2.2 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
-SDK Manager v0.2.2 or newer. Existing
+SDK Manager v0.2.3 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
 Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
@@ -52,7 +52,10 @@ or use a specific 40-character Git SHA from the official repository:
 ```sh
 arclet sdk install --commit "$SDK_COMMIT"
 arclet sdk list
+arclet sdk remove 0.2.1
 ```
+
+`remove` deletes that installed version only; a game pinned to it needs it installed again.
 
 The Git path uses your configured SSH client. No credentials are stored by the
 installer. Add `--sha256 DIGEST` to check the SDK payload independently. Use
