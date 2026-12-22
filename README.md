@@ -29,7 +29,7 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.3 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.2.4 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.2.1 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
 SDK Manager v0.2.1 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
@@ -40,9 +40,8 @@ before building. Output: `jumper/build/jumper.arc`. Source and settings live in
 Never commit keys or build output.
 
 `arclet bundle jumper` writes `jumper/build/jumper-0.1.0.arcb`, the source package that
-will replace `.arc` as the publishing input. `arclet build FILE.arcb --target esp32s3`
-builds one target from that package alone. `upload` moves to `.arcb` together with
-Arclet Network; until then it takes the built `.arc`.
+`arclet upload` sends. `arclet build FILE.arcb --target esp32s3` builds one target from
+that package alone.
 
 ## Reproducible setup
 
@@ -79,7 +78,15 @@ every console and the command waits for the result of each target; `--no-wait` r
 once. Sending the same sources again changes nothing and shows the current state. Changed
 sources need a higher `version` in `game.json`. `--rebuild` repeats failed targets.
 
-Then test the private build and submit it for review in the Developer Console.
+Then test the private build and send it to review:
+
+```sh
+arclet services .          # category, texts, icon, cover and screenshots from game.json
+arclet upload . --submit
+```
+
+`--submit` uses the listing saved in Arclet Network and works only when every target was
+built. A reviewer still approves and publishes the game in the Developer Console.
 `arclet build` still makes a local `.arc` for the simulator, USB and offline work.
 
 `login`, `logout`, `services . [--watch]` and `upload` are the explicit Network

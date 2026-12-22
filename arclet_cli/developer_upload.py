@@ -76,7 +76,11 @@ def main():
     parser.add_argument("--network", default=DEFAULT_NETWORK, help="Arclet Network base URL")
     parser.add_argument("--no-wait", action="store_true", help="do not wait for the builds; send the same sources again to see them")
     parser.add_argument("--rebuild", action="store_true", help="build failed targets of this version once more")
+    parser.add_argument("--submit", action="store_true", help="when every target is built, send this version to review with "
+                        "the saved Store listing")
     args = parser.parse_args()
+    if args.submit and args.no_wait:
+        parser.error("--submit needs the finished builds; remove --no-wait")
     base = origin(args.network)
     source = package(args.source)
     info = source.summary()
@@ -106,6 +110,11 @@ def main():
             with get(base, f"{path}/{version}", **headers) as response:
                 return json.load(response)
         built = follow(read, release, 0 if args.no_wait else WAIT_SECONDS)
+        if args.submit and built:
+            post(base, f"{path}/{version}/submit", b"", **headers).close()
+            print(f"In review or already approved: {game} {version}")
+        elif args.submit:
+            print("Not submitted: a target was not built.", file=sys.stderr)
     except urllib.error.HTTPError as error:
         detail = error.read(512).decode("utf-8", errors="replace").strip()
         if error.code == 404:

@@ -19,6 +19,7 @@ TOKEN = "a" * 64
 class Upload(TestCase):
     def setUp(self):
         self.releases, self.requests, self.polls = {}, [], 0
+        self.submitted = 200, "{}"
         self.done = [dict(target="esp32", status="built", sha512="b" * 128, bytes=5800),
                      dict(target="esp32s3", status="built", sha512="c" * 128, bytes=5868)]
         test = self
@@ -37,12 +38,14 @@ class Upload(TestCase):
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 test.requests.append((self.path, self.headers["Content-Type"], self.headers["Authorization"], body))
+                if self.path.endswith("/submit"):
+                    return self.reply(*test.submitted)
                 if self.path.endswith("/rebuild"):
                     return self.reply(202, self.release(waiting))
                 old = test.releases.setdefault("demo", body)
                 if old != body:
                     return self.reply(409, "This version already has other sources. Raise the version in game.json.")
-                first = len([r for r in test.requests if not r[0].endswith("/rebuild")]) == 1
+                first = len([r for r in test.requests if not r[0].endswith(("/rebuild", "/submit"))]) == 1
                 self.reply(201 if first else 200, self.release(waiting if first else test.done))
 
             def do_GET(self):
@@ -97,6 +100,22 @@ class Upload(TestCase):
         self.assertIn("esp32: built", text)
         self.run_upload("--rebuild")
         self.assertEqual(self.requests[-1][0], "/api/v1/developer/releases/demo/1.0.0/rebuild")
+
+    def test_submit_only_what_was_built(self):
+        code, text = self.run_upload("--submit")
+        self.assertEqual((code, self.requests[-1][0]), (0, "/api/v1/developer/releases/demo/1.0.0/submit"))
+        self.assertIn("In review or already approved: demo 1.0.0", text)
+        self.submitted = 409, "The Store listing is not ready: choose a category."
+        with self.assertRaisesRegex(SystemExit, "409: The Store listing is not ready"):
+            self.run_upload("--submit")
+        self.done[1] = dict(target="esp32s3", status="failed", error="no")
+        count = len(self.requests)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.run_upload("--submit")[0], 1)
+            with self.assertRaises(SystemExit):
+                self.run_upload("--submit", "--no-wait")
+        self.assertIn("Not submitted", err.getvalue())
+        self.assertEqual(len(self.requests), count + 1)
 
     def test_refused_before_network(self):
         arc = self.folder / "demo.arc"

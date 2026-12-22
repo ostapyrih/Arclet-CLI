@@ -51,7 +51,7 @@ def dispatch():
                 "services": "service_sync", "upload": "developer_upload", "rules": "cloud_rules", "cloud-data": "cloud_access", "runtime": "runtime_instances"}
     studio = {"sim", "run", "online", "usb", "serve"}
     parser = argparse.ArgumentParser(prog="arclet", description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.2.3")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.2.4")
     parser.add_argument("command", choices=["sdk", "new", "build", "bundle", "inspect", *sorted(studio), *commands])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
