@@ -94,6 +94,10 @@ def main():
                 state = row.get("review_status")
                 print(f"  {row['game']}  {row['title']}" + ("" if row["owned"] else "  (tester)")
                       + (f"  {SHOWN.get(state, state)}" if state else ""))
+            for row in data["consoles"]:
+                print(f"  console #{row['number']} {row['name']}: developer mode, " +
+                      ("online" if row["online"] else "offline") +
+                      ("" if row["allowed"] else ", Development access revoked"))
         elif args.action == "create":
             new, data = create(base, token, args.directory)
             print(("Created " if new else "Already yours: ") + data["project"]["game"])

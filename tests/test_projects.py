@@ -50,7 +50,8 @@ class Projects(TestCase):
                 game = self.path.removeprefix(projects.PATH).strip("/")
                 if not game:
                     return self.reply(200, dict(nick="Dev", projects=[
-                        dict(game=g, title=g.title(), owned=True, review_status="review") for g in test.mine]))
+                        dict(game=g, title=g.title(), owned=True, review_status="review") for g in test.mine],
+                        consoles=[dict(number=7, name="Mono", online=False, allowed=False)]))
                 if game not in test.mine:
                     return self.reply(404, "404 page not found")
                 self.reply(200, dict(nick="Dev", project=test.project(game)))
@@ -84,6 +85,7 @@ class Projects(TestCase):
 
     def test_create_list_show(self):
         self.assertIn("0 projects", self.run_cli())
+        self.assertIn("console #7 Mono: developer mode, offline, Development access revoked", self.run_cli())
         with self.assertRaisesRegex(SystemExit, "arclet projects create"):
             self.run_cli("show", str(self.root))
         self.assertIn("Created garden", self.run_cli("create", str(self.root)))
