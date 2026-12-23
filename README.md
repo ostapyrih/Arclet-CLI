@@ -165,6 +165,17 @@ Use `arclet rules preview`, `export` and `apply` to manage the same rules JSON a
 Developer Console. The command requires an explicit project, collection and
 Environment; add `--kind files` for a Cloud Storage collection. Applying requires the revision printed by preview. [Rules guide](https://github.com/ostapyrih/Arclet-Network/blob/main/docs/cloud-data-rules.md).
 
+### Matchmaking
+
+The server matches players of an uploaded version only after its author turns it on:
+
+```sh
+arclet queue enable . --env development
+arclet queue disable . --env development
+```
+
+Without it `arc::Matchmaking` gets 409. Each version and Environment has its own switch.
+
 ### Runtime instances
 
 The project owner registers and controls managed WASM server instances:
