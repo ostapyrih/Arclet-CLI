@@ -29,7 +29,7 @@ arclet new jumper "Jumper"
 arclet build jumper
 ```
 
-CLI v0.2.13 defaults new projects, and `arclet sdk install` outside a project,
+CLI v0.2.14 defaults new projects, and `arclet sdk install` outside a project,
 to game SDK 0.2.8 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
 SDK Manager v0.2.8 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
