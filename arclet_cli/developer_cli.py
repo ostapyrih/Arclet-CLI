@@ -12,7 +12,7 @@ from urllib import error, parse, request
 import webbrowser
 
 
-DEFAULT_NETWORK = "https://arclet.ostapyrih.com"
+DEFAULT_NETWORK = "https://arcletos.com"
 CLI_PATH = "/api/v1/developer/cli"
 TOKEN = re.compile(r"[a-f0-9]{64}")
 USER_AGENT = "Arclet-CLI (+https://github.com/ostapyrih/Arclet-CLI)"
