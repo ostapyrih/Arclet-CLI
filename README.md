@@ -3,7 +3,7 @@
 Create, build, test and upload Arclet games from a terminal and any editor, including VS Code.
 The CLI uses the SDK version pinned by each game. It does not bundle a compiler or require a GUI.
 
-**[Quickstart](https://ostapyrih.github.io/Arclet-Docs/start/) · [Installation, including offline](https://ostapyrih.github.io/Arclet-Docs/cli-install/) · [Command reference](https://ostapyrih.github.io/Arclet-Docs/cli/)** · [Українською](https://ostapyrih.github.io/Arclet-Docs/uk/cli/)
+**[Quickstart](https://docs.arcletos.com/start/) · [Installation, including offline](https://docs.arcletos.com/cli-install/) · [Command reference](https://docs.arcletos.com/cli/)** · [Українською](https://docs.arcletos.com/uk/cli/)
 
 With the matching Studio Core source build, `arclet serve --stdio` starts the
 [Studio protocol](https://github.com/ostapyrih/Arclet-Studio/blob/main/PROTOCOL.md).
@@ -16,7 +16,7 @@ for a filtered snapshot in the same stdio session.
 ## Install from source
 
 Linux or macOS, Python 3.10+. To install released wheels instead, follow the
-[installation guide](https://ostapyrih.github.io/Arclet-Docs/cli-install/); releases are on GitHub, not PyPI.
+[installation guide](https://docs.arcletos.com/cli-install/); releases are on GitHub, not PyPI.
 
 ```sh
 git clone https://github.com/ostapyrih/Arclet-SDK.git
@@ -34,7 +34,7 @@ to game SDK 0.2.8 (Arclet ABI 1.0, Arclet OS 0.2.0 or newer), downloaded by
 SDK Manager v0.2.8 or newer. Existing
 projects keep their exact `game.json` pin; change it explicitly when upgrading.
 
-Install the [Xtensa toolchain](https://ostapyrih.github.io/Arclet-Docs/cli-install/#check-both-compiler-targets)
+Install the [Xtensa toolchain](https://docs.arcletos.com/cli-install/#check-both-compiler-targets)
 before building. Output: `jumper/build/jumper.arc`. Source and settings live in
 `game.json` and the game files. Projects without an `"sdk"` field need one added.
 Never commit keys or build output.
@@ -121,7 +121,7 @@ The test also accepts an SDK ZIP instead of a checkout and then uses the adjacen
 ## Published versions
 
 Tool releases use a tag matching the wheel version. See the
-[latest release](https://github.com/ostapyrih/Arclet-CLI/releases/latest) and the [version matrix](https://ostapyrih.github.io/Arclet-Docs/versions/).
+[latest release](https://github.com/ostapyrih/Arclet-CLI/releases/latest) and the [version matrix](https://docs.arcletos.com/versions/).
 Each GitHub Release has `release.json` (version, source commit, compatibility
 and asset digests) and `SHA256SUMS` (SHA-256 checksums including the manifest).
 When upgrading a fixed dependency, use a new tag rather than replacing an
