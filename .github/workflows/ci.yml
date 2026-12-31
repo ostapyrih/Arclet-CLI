@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install --no-deps . git+https://github.com/ostapyrih/Arclet-SDK.git@8aec9781bb3f7ee38da8d93a6fd437b4472e82e9
+      - run: python -m pip install --no-deps . git+https://github.com/ostapyrih/Arclet-SDK.git@98d961a43c8ef2176d2064d7f5483d50a46ac69e
       - run: python -m unittest discover -s tests -v
       - run: arclet --version
       - name: Install pinned release build tools

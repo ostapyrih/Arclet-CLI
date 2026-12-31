@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 
-NEW_PROJECT_SDK = "0.2.11"
+NEW_PROJECT_SDK = "0.2.12"
 
 
 def manage(argv):
